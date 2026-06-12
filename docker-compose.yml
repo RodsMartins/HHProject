@@ -1,0 +1,77 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hh-postgres
+    restart: unless-stopped
+    mem_limit: 256m
+    mem_reservation: 128m
+    environment:
+      POSTGRES_DB: hh
+      POSTGRES_USER: hh
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "127.0.0.1:5434:5432"
+    networks:
+      - hh-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hh -d hh"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: hh-app
+    restart: unless-stopped
+    mem_limit: 512m
+    mem_reservation: 256m
+    environment:
+      DATABASE_URL: postgres://hh:${DB_PASSWORD}@postgres:5432/hh
+      SESSION_SECRET: ${SESSION_SECRET}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+      PUBLIC_URL: ${PUBLIC_URL}
+      AUDIO_DIR: /app/audio
+      NODE_ENV: production
+      TZ: ${TZ:-Europe/Zurich}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
+      VAPID_SUBJECT: ${VAPID_SUBJECT}
+      CRON_SECRET: ${CRON_SECRET}
+    volumes:
+      - ./data/audio:/app/audio
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hh-internal
+      - proxy-network
+
+  cron:
+    build:
+      context: ./cron
+      dockerfile: Dockerfile
+    container_name: hh-cron
+    restart: unless-stopped
+    mem_limit: 128m
+    mem_reservation: 64m
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      CRON_SECRET: ${CRON_SECRET}
+    depends_on:
+      - app
+    networks:
+      - hh-internal
+
+networks:
+  hh-internal:
+    driver: bridge
+  proxy-network:
+    external: true
