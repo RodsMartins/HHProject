@@ -47,7 +47,38 @@ export const participant = pgTable("participant", {
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   profileChosenAt: timestamp("profile_chosen_at", { withTimezone: true }),
   notes: text("notes"),
+  passwordHash: text("password_hash"),
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
+  subObjectivesDoneAt: timestamp("sub_objectives_done_at", { withTimezone: true }),
 });
+
+export const participantSession = pgTable("participant_session", {
+  id: text("id").primaryKey(),
+  participantId: uuid("participant_id")
+    .notNull()
+    .references(() => participant.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const adminPushSubscription = pgTable(
+  "admin_push_subscription",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminUserId: uuid("admin_user_id")
+      .notNull()
+      .references(() => adminUser.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    keys: jsonb("keys").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+    lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+    failedAt: timestamp("failed_at", { withTimezone: true }),
+  },
+  (t) => ({
+    uniq: uniqueIndex("admin_push_sub_unique").on(t.adminUserId, t.endpoint),
+  })
+);
 
 export const participantArtifact = pgTable("participant_artifact", {
   id: uuid("id").primaryKey().defaultRandom(),

@@ -4,6 +4,7 @@ export type AttemptSummary = {
   createdAt: Date;
   likert: { key: string; prompt: string; value: number; max: number }[];
   radio: { key: string; prompt: string; label: string }[];
+  texts: { key: string; prompt: string; value: string }[];
   checkboxCount: number;
   textCount: number;
 };
@@ -13,28 +14,28 @@ export function summarizeAttemptItems(
   payload: unknown,
   createdAt: Date,
 ): AttemptSummary {
-  const findItem = (key: string) => items.find((i) => i.key === key);
   const likert: AttemptSummary["likert"] = [];
   const radio: AttemptSummary["radio"] = [];
+  const texts: AttemptSummary["texts"] = [];
   let checkboxCount = 0;
-  let textCount = 0;
   const p = (payload ?? {}) as Record<string, unknown>;
-  for (const [k, v] of Object.entries(p)) {
-    const item = findItem(k);
-    if (!item) continue;
+  // Itère dans l'ordre des items (ordre du contenu), pas l'ordre du payload.
+  for (const item of items) {
+    const v = p[item.key];
+    if (v === undefined || v === null) continue;
     if (item.kind === "likert" && typeof v === "number") {
-      likert.push({ key: k, prompt: item.prompt, value: v, max: item.scale });
+      likert.push({ key: item.key, prompt: item.prompt, value: v, max: item.scale });
     } else if (item.kind === "radio" && typeof v === "string") {
       const opt = item.options.find((o) => o.value === v);
-      if (opt) radio.push({ key: k, prompt: item.prompt, label: opt.label });
-    } else if (item.kind === "checkbox" && v && typeof v === "object") {
+      if (opt) radio.push({ key: item.key, prompt: item.prompt, label: opt.label });
+    } else if (item.kind === "checkbox" && typeof v === "object") {
       const arr = (v as { values?: string[] }).values ?? [];
       if (arr.length > 0) checkboxCount++;
     } else if (item.kind === "text" && typeof v === "string" && v.trim().length > 0) {
-      textCount++;
+      texts.push({ key: item.key, prompt: item.prompt, value: v.trim() });
     }
   }
-  return { createdAt, likert, radio, checkboxCount, textCount };
+  return { createdAt, likert, radio, texts, checkboxCount, textCount: texts.length };
 }
 
 /** @deprecated Use summarizeAttemptItems with explicit items array. */

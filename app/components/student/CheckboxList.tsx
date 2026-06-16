@@ -36,14 +36,14 @@ export function CheckboxList({
         return (
           <label
             key={o.value}
-            className={`flex items-center gap-3 rounded-xl border px-4 py-3 cursor-pointer transition ${
+            className={`flex items-start gap-3 rounded-xl border px-4 py-3 cursor-pointer transition ${
               checked
                 ? "border-[var(--primary)] bg-[var(--primary)]/5"
                 : "border-[var(--border)] bg-white hover:border-slate-400"
             }`}
           >
             <span
-              className={`flex h-5 w-5 items-center justify-center rounded border ${
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                 checked ? "border-[var(--primary)] bg-[var(--primary)] text-white" : "border-slate-400 bg-white"
               }`}
               aria-hidden

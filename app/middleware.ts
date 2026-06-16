@@ -21,5 +21,8 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  // Exclure /admin/api/audio : les routes traversées par le middleware voient
+  // leur corps de requête tronqué à 10 Mo, ce qui casse l'upload audio (gros
+  // fichiers). L'auth de cette route est vérifiée dans son handler (getSession).
+  matcher: ["/admin", "/admin/((?!api/audio).*)"],
 };

@@ -62,7 +62,7 @@ export function BaselineFlow({ code, sections }: { code: string; sections: Basel
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ questionKey: "_baseline_complete", moduleKey: "baseline", answer: true }),
         });
-        router.push(`/s/${code}/profil`);
+        router.push(`/s/${code}/sous-objectifs`);
       } else {
         goIdx(idx + 1);
         window.scrollTo({ top: 0 });

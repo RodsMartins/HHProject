@@ -30,6 +30,7 @@ function specFromItem(
     case "pomodoro_timer":
     case "contract_form":
     case "task_list":
+    case "step_break":
       return null;
     case "likert":
       return { ...base, prompt: item.prompt, scale: item.scale, labels: item.labels };

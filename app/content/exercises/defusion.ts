@@ -17,6 +17,8 @@ export const defusion: Exercise = {
       body:
         "Notre esprit produit en permanence des pensées. Quand on s'identifie à elles (« je suis nul »), elles dirigent nos comportements. La défusion permet de les voir comme des pensées, pas comme des vérités.",
     },
+  ],
+  coreItems: [
     {
       kind: "text",
       key: "pensee_recurrente",
@@ -31,8 +33,10 @@ export const defusion: Exercise = {
       scale: 4,
       labels: ["Pas du tout", "Énormément"],
     },
-  ],
-  coreItems: [
+    {
+      kind: "step_break",
+      key: "etape_2",
+    },
     {
       kind: "info",
       key: "technique_1",

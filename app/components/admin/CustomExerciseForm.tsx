@@ -3,7 +3,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Item } from "@/content/types";
 
-type SpecItem = Item;
+// step_break est un marqueur structurel interne (contenu codé en dur), pas
+// proposé dans l'éditeur d'exercices personnalisés.
+type SpecItem = Exclude<Item, { kind: "step_break" }>;
 
 type Spec = {
   title: string;

@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { practiceSchedule } from "@/lib/schema";
 import { findParticipantByCode } from "@/lib/participant";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { notifyAdmins } from "@/lib/push";
+import { describeSchedule } from "@/lib/schedule";
+import { defaultExercises } from "@/lib/resolve-content";
 
 export const runtime = "nodejs";
 
@@ -52,6 +55,17 @@ export async function POST(
     daysOfWeek,
     startsAt,
   });
+
+  // Notifie les admins abonnés (push) qu'un rappel vient d'être fixé.
+  const ex = defaultExercises[exerciseKey];
+  const who = p.label ? `${p.label} (${p.code})` : p.code;
+  await notifyAdmins({
+    title: "Nouveau rappel fixé 🔔",
+    body: `${who} — ${ex?.title ?? exerciseKey} : ${describeSchedule({ frequency: frequency as "daily" | "every_2_days" | "twice_weekly" | "custom", timeOfDay, daysOfWeek, startsAt })}`,
+    url: `${process.env.PUBLIC_URL ?? ""}/admin/reminders`,
+    tag: "admin-reminder",
+  }).catch(() => {});
+
   return NextResponse.json({ ok: true });
 }
 

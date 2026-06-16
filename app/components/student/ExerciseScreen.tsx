@@ -184,8 +184,29 @@ export function ExerciseScreen({
         );
       case "task_list":
         return <TaskListEditor code={code} />;
+      case "step_break":
+        return null;
     }
   };
+
+  // Découpage en 2 pages si la section contient un step_break (ex. défusion).
+  const breakIdx = items.findIndex((it) => it.kind === "step_break");
+  const hasSteps = section === "core" && breakIdx !== -1;
+  const [step, setStep] = useState<0 | 1>(0);
+  const page1Items = hasSteps ? items.slice(0, breakIdx) : [];
+  const page2Items = hasSteps ? items.slice(breakIdx + 1) : [];
+  const renderItems = hasSteps ? (step === 0 ? page1Items : page2Items) : items.filter((it) => it.kind !== "step_break");
+  // Page 1 complète : tous les items répondus (texte non vide, échelle choisie).
+  const page1Complete = page1Items.every((it) => {
+    if (it.kind === "info" || it.kind === "step_break") return true;
+    const a = answers[it.key];
+    if (it.kind === "text") return typeof a === "string" && a.trim().length > 0;
+    return a !== undefined && a !== null;
+  });
+  // Récap des réponses texte de la page 1 (ex. la pensée), affiché en page 2.
+  const page1Recap = page1Items
+    .filter((it) => it.kind === "text" && typeof answers[it.key] === "string" && (answers[it.key] as string).trim().length > 0)
+    .map((it) => ({ key: it.key, prompt: (it as { prompt?: string }).prompt ?? "", value: answers[it.key] as string }));
 
   const hasContractForm = items.some((it) => it.kind === "contract_form");
 
@@ -269,11 +290,22 @@ export function ExerciseScreen({
           )}
         </div>
       )}
+      {/* Page 2 (après step_break) : rappel des réponses texte de la page 1, ex. la pensée. */}
+      {hasSteps && step === 1 && page1Recap.length > 0 && (
+        <div className="mt-2 mb-2 rounded-2xl border border-[var(--accent)]/30 bg-gradient-to-br from-amber-50 to-white p-4 space-y-2">
+          {page1Recap.map((it) => (
+            <div key={it.key}>
+              <div className="text-xs uppercase tracking-wide text-[var(--accent)] mb-1">{fr(it.prompt)}</div>
+              <p className="text-[15px] italic text-slate-800">« {it.value} »</p>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="mt-2 space-y-6">
         {(() => {
-          const pomoIdx = items.findIndex((i) => i.kind === "pomodoro_timer");
+          const pomoIdx = renderItems.findIndex((i) => i.kind === "pomodoro_timer");
           const hideAfterPomo = pomoIdx !== -1 && !pomodoroDone;
-          return items.map((it, idx) => {
+          return renderItems.map((it, idx) => {
             if (hideAfterPomo && idx > pomoIdx) return null;
             return <div key={it.key}>{renderItem(it)}</div>;
           });
@@ -281,9 +313,22 @@ export function ExerciseScreen({
       </div>
       {err && <p className="mt-4 text-sm text-red-600">{err}</p>}
       <NavFooter>
-        <Button onClick={submit} disabled={busy || (hasContractForm && !contractSaved)}>
-          {busy ? "Envoi…" : section === "intro" ? "Passer à la pratique" : "Valider"}
-        </Button>
+        {hasSteps && step === 0 ? (
+          <Button onClick={() => { setStep(1); window.scrollTo({ top: 0 }); }} disabled={!page1Complete}>
+            Continuer
+          </Button>
+        ) : (
+          <div className={hasSteps ? "flex gap-3" : undefined}>
+            {hasSteps && step === 1 && (
+              <Button variant="secondary" onClick={() => { setStep(0); window.scrollTo({ top: 0 }); }} disabled={busy}>
+                Retour
+              </Button>
+            )}
+            <Button onClick={submit} disabled={busy || (hasContractForm && !contractSaved)}>
+              {busy ? "Envoi…" : section === "intro" ? "Passer à la pratique" : "Valider"}
+            </Button>
+          </div>
+        )}
       </NavFooter>
     </>
   );

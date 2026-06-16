@@ -82,6 +82,12 @@ export type TaskListItem = {
   key: string;
 };
 
+/** Coupure de page à l'intérieur d'une section (les items avant = page 1, après = page 2). */
+export type StepBreakItem = {
+  kind: "step_break";
+  key: string;
+};
+
 export type Item =
   | LikertItem
   | CheckboxItem
@@ -92,7 +98,8 @@ export type Item =
   | TwoAxisItem
   | PomodoroTimerItem
   | ContractFormItem
-  | TaskListItem;
+  | TaskListItem
+  | StepBreakItem;
 
 export type ExerciseSection = "intro" | "core";
 

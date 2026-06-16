@@ -168,10 +168,43 @@ export async function getInitialObjective(participantId: string): Promise<string
   return s.trim() ? s.trim() : null;
 }
 
+export type SubObjective = {
+  id: string;
+  text: string;
+  durationValue: number | null;
+  durationUnit: string | null;
+  score: number; // 0 (pas commencé) → 10 (atteint)
+};
+
+export async function getSubObjectives(participantId: string): Promise<SubObjective[]> {
+  const rows = await db
+    .select()
+    .from(participantArtifact)
+    .where(
+      and(
+        eq(participantArtifact.participantId, participantId),
+        eq(participantArtifact.kind, "sous_objectif"),
+        isNull(participantArtifact.archivedAt),
+      ),
+    )
+    .orderBy(participantArtifact.createdAt);
+  return rows.map((r) => {
+    const p = r.payload as { text: string; durationValue?: number; durationUnit?: string; score?: number };
+    return {
+      id: r.id,
+      text: p.text,
+      durationValue: typeof p.durationValue === "number" ? p.durationValue : null,
+      durationUnit: p.durationUnit ?? null,
+      score: typeof p.score === "number" ? p.score : 0,
+    };
+  });
+}
+
 export function canChooseSecondProfile(profileChosenAt: Date | null): { ok: boolean; daysLeft: number } {
-  if (!profileChosenAt) return { ok: false, daysLeft: 14 };
+  const WAIT = 10;
+  if (!profileChosenAt) return { ok: false, daysLeft: WAIT };
   const elapsed = Date.now() - profileChosenAt.getTime();
   const days = elapsed / 86400_000;
-  const daysLeft = Math.max(0, Math.ceil(14 - days));
-  return { ok: days >= 14, daysLeft };
+  const daysLeft = Math.max(0, Math.ceil(WAIT - days));
+  return { ok: days >= WAIT, daysLeft };
 }

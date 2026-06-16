@@ -88,6 +88,7 @@ function resolveItem(item: Item, scopeKey: string, o: OverrideMap): Item {
     case "pomodoro_timer":
     case "contract_form":
     case "task_list":
+    case "step_break":
       return item;
   }
 }

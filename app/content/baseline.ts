@@ -4,6 +4,98 @@ const likertLabels: [string, string] = ["Pas du tout", "Énormément"];
 
 export const baseline: BaselineSection[] = [
   {
+    key: "infos_generales",
+    title: "Quelques informations sur toi",
+    intro: "Avant de commencer, quelques questions rapides pour mieux te connaître.",
+    items: [
+      {
+        kind: "text",
+        key: "demo_age",
+        prompt: "Quel âge as-tu ?",
+        placeholder: "Ex : 21",
+      },
+      {
+        kind: "radio",
+        key: "demo_sexe",
+        prompt: "Sexe",
+        options: [
+          { value: "h", label: "Homme" },
+          { value: "f", label: "Femme" },
+          { value: "autre", label: "Autre" },
+        ],
+      },
+      {
+        kind: "text",
+        key: "demo_etablissement",
+        prompt: "Dans quel établissement étudies-tu ?",
+        placeholder: "Ex : Université de Genève",
+      },
+      {
+        kind: "text",
+        key: "demo_filiere",
+        prompt: "Quelle filière / quel programme ?",
+        placeholder: "Ex : Bachelor en psychologie",
+      },
+      {
+        kind: "text",
+        key: "demo_annee",
+        prompt: "En quelle année es-tu ?",
+        placeholder: "Ex : 2e année de bachelor",
+      },
+      {
+        kind: "radio",
+        key: "demo_travail",
+        prompt: "As-tu un travail à côté de tes études ?",
+        options: [
+          { value: "oui", label: "Oui" },
+          { value: "non", label: "Non" },
+        ],
+      },
+      {
+        kind: "radio",
+        key: "demo_logement",
+        prompt: "Quelle est ta situation de logement ? Avec qui vis-tu ?",
+        options: [
+          { value: "parents", label: "Chez mes parents" },
+          { value: "seul", label: "Seul·e" },
+          { value: "colocs", label: "Avec des colocataires" },
+          { value: "partenaire", label: "Avec mon/ma partenaire" },
+        ],
+      },
+      {
+        kind: "radio",
+        key: "demo_lieux",
+        prompt: "As-tu des lieux habituels pour travailler ?",
+        options: [
+          { value: "oui", label: "Oui" },
+          { value: "non", label: "Non" },
+        ],
+      },
+      {
+        kind: "text",
+        key: "demo_lieux_precise",
+        prompt: "Si oui, lesquels ?",
+        placeholder: "Ex : bibliothèque, chez moi… (ou « aucun »)",
+      },
+      {
+        kind: "likert",
+        key: "demo_satisfaction",
+        prompt: "À quel point es-tu satisfait·e de tes résultats académiques ?",
+        scale: 5,
+        labels: ["Peu satisfait·e", "Très satisfait·e"],
+      },
+      {
+        kind: "radio",
+        key: "demo_redouble",
+        prompt: "As-tu déjà redoublé ou raté un semestre ?",
+        options: [
+          { value: "oui", label: "Oui" },
+          { value: "non", label: "Non" },
+        ],
+      },
+    ],
+  },
+  {
     key: "objectif",
     title: "Votre objectif",
     items: [

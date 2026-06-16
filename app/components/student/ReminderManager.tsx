@@ -125,7 +125,7 @@ export function ReminderManager({ code, reminders }: { code: string; reminders: 
                       [
                         { v: "daily", label: "Chaque jour" },
                         { v: "every_2_days", label: "Tous les 2 jours" },
-                        { v: "twice_weekly", label: "2 fois par semaine (minimum)" },
+                        { v: "twice_weekly", label: "1 fois par semaine (minimum)" },
                       ] as { v: Frequency; label: string }[]
                     ).map((o) => (
                       <button

@@ -11,6 +11,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { listActiveTasks } from "@/lib/tasks";
 import { ProfileButton } from "@/components/student/ProfileButton";
 import { PushSetup } from "@/components/student/PushSetup";
+import { LogoutButton } from "@/components/student/LogoutButton";
 import { ReminderManager } from "@/components/student/ReminderManager";
 import { listSchedulesForParticipant, describeSchedule } from "@/lib/schedule";
 import { getVapidPublicKey } from "@/lib/push";
@@ -38,7 +39,10 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
   const vapidKey = getVapidPublicKey();
   const unlock = canChooseSecondProfile(p.profileChosenAt as Date | null);
 
-  const INDEPENDENT = new Set(["pomodoro", "priorisation"]);
+  // Pomodoro est un exercice "à utiliser pour passer à l'action" pour tous,
+  // sauf pour Sarah où il est classé comme exercice lié à son profil.
+  const INDEPENDENT =
+    p.profileKey === "sarah" ? new Set(["priorisation"]) : new Set(["pomodoro", "priorisation"]);
   const profileExercises = exercises.filter((e) => !INDEPENDENT.has(e.key));
   const independentExercises = exercises.filter((e) => INDEPENDENT.has(e.key));
 
@@ -87,6 +91,9 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
         <div className="mb-6 rounded-2xl border border-[var(--accent)]/30 bg-gradient-to-br from-amber-50 to-white p-4">
           <div className="text-xs uppercase tracking-wide text-[var(--accent)] mb-1">Mon objectif</div>
           <p className="text-[15px] leading-relaxed text-slate-800 whitespace-pre-line">{objective}</p>
+          <Link href={`/s/${code}/sous-objectifs`} className="mt-2 inline-block text-xs text-[var(--primary)] underline">
+            voir mes sous-objectifs →
+          </Link>
         </div>
       )}
 
@@ -204,8 +211,7 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
       {/* Exercices indépendants du profil */}
       {independentExercises.length > 0 && (
         <section className="mb-8">
-          <h2 className="text-sm font-medium text-slate-700 mb-1">Exercices indépendants du profil pour passer à l&apos;action</h2>
-          <p className="text-xs text-slate-400 mb-3">Disponibles pour tout le monde, à utiliser quand tu veux.</p>
+          <h2 className="text-sm font-medium text-slate-700 mb-3">Exercices à utiliser pour passer à l&apos;action</h2>
           <div className="space-y-3">
             {independentExercises.map((e) => {
               const prog = progress.get(e.key);
@@ -312,6 +318,7 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
             Essayer un autre profil — disponible dans {unlock.daysLeft} jour{unlock.daysLeft > 1 ? "s" : ""}
           </div>
         )}
+        <LogoutButton code={code} />
       </section>
     </Shell>
   );

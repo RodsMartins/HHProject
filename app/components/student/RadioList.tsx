@@ -26,19 +26,23 @@ export function RadioList({
             key={o.value}
             type="button"
             onClick={() => set(o.value)}
-            className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
+            className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition ${
               sel
                 ? "border-[var(--primary)] bg-[var(--primary)]/5"
                 : "border-[var(--border)] bg-white hover:border-slate-400"
             }`}
           >
             <span
-              className={`flex h-5 w-5 items-center justify-center rounded-full border ${
-                sel ? "border-[var(--primary)]" : "border-slate-400"
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                sel ? "border-[var(--primary)] bg-[var(--primary)] text-white" : "border-slate-400 bg-white"
               }`}
               aria-hidden
             >
-              {sel && <span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]" />}
+              {sel && (
+                <svg viewBox="0 0 12 12" className="h-3 w-3 fill-none stroke-current stroke-[2]">
+                  <path d="M2 6.5 5 9.5 10 3.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
             </span>
             <span className="text-[15px] text-slate-800">{o.label}</span>
           </button>

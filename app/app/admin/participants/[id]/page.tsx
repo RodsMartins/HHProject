@@ -4,6 +4,7 @@ import { participant, response, exerciseAttempt, eventLog } from "@/lib/schema";
 import { desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { newParticipantCode } from "@/lib/codes";
+import { hashPassword } from "@/lib/password";
 import { ConfirmDelete } from "./ConfirmDelete";
 import { listSchedulesForParticipant, describeSchedule } from "@/lib/schedule";
 import { defaultExercises } from "@/lib/resolve-content";
@@ -32,6 +33,19 @@ async function restoreAction(formData: FormData) {
   await db.update(participant).set({ archivedAt: null }).where(eq(participant.id, id));
   revalidatePath(`/admin/participants/${id}`);
   revalidatePath("/admin/participants");
+}
+
+async function resetPasswordAction(formData: FormData) {
+  "use server";
+  const id = String(formData.get("id") ?? "");
+  const temp = String(formData.get("temp") ?? "").trim();
+  if (temp.length < 6) throw new Error("Mot de passe temporaire trop court (min 6).");
+  const hash = await hashPassword(temp);
+  await db
+    .update(participant)
+    .set({ passwordHash: hash, mustChangePassword: true })
+    .where(eq(participant.id, id));
+  revalidatePath(`/admin/participants/${id}`);
 }
 
 async function regenerateCodeAction(formData: FormData) {
@@ -111,11 +125,11 @@ export default async function ParticipantDetail({
         <form action={updateParticipantAction} className="space-y-3">
           <input type="hidden" name="id" value={p.id} />
           <div>
-            <label className="block text-xs text-slate-500 mb-1">Étiquette</label>
+            <label className="block text-xs text-slate-500 mb-1">Prénom</label>
             <input
               name="label"
               defaultValue={p.label ?? ""}
-              placeholder="Ex : P3 Marie"
+              placeholder="Ex : Marie"
               className="w-full rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--primary)]"
             />
           </div>
@@ -132,6 +146,37 @@ export default async function ParticipantDetail({
             Enregistrer
           </button>
         </form>
+      </section>
+
+      <section className="rounded-2xl border border-[var(--border)] bg-white p-4">
+        <h2 className="text-sm font-medium text-slate-700 mb-3">Mot de passe</h2>
+        <p className="text-sm text-slate-600 mb-3">
+          Statut :{" "}
+          {p.passwordHash
+            ? p.mustChangePassword
+              ? "⏳ réinitialisé — le participant devra le changer à sa prochaine connexion"
+              : "✅ mot de passe défini par le participant"
+            : "❌ pas encore créé (le participant le créera à sa 1re connexion)"}
+        </p>
+        <form action={resetPasswordAction} className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="id" value={p.id} />
+          <div>
+            <label className="block text-xs text-slate-500 mb-1">Mot de passe temporaire (à transmettre)</label>
+            <input
+              name="temp"
+              minLength={6}
+              required
+              placeholder="min. 6 caractères"
+              className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--primary)]"
+            />
+          </div>
+          <button className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--border)] bg-white px-4 text-sm hover:bg-slate-50">
+            Réinitialiser le mot de passe
+          </button>
+        </form>
+        <p className="text-xs text-slate-500 mt-2">
+          Le participant se connectera avec ce mot de passe temporaire, puis devra en choisir un nouveau.
+        </p>
       </section>
 
       <section className="rounded-2xl border border-[var(--border)] bg-white p-4">

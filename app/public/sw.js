@@ -1,4 +1,4 @@
-// Service worker for web push notifications
+// Service worker for web push notifications (v2)
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -24,7 +24,12 @@ self.addEventListener("push", (event) => {
     data: { url: data.url || "/", notifId: data.notifId || null },
     requireInteraction: false,
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  // Toujours afficher quelque chose, même si l'affichage avec icône échoue.
+  event.waitUntil(
+    self.registration
+      .showNotification(title, options)
+      .catch(() => self.registration.showNotification(title, { body: options.body, tag: options.tag })),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -53,10 +53,19 @@ export function AttemptList({ summaries }: { summaries: AttemptSummary[] }) {
               ))}
             </ul>
           )}
-          {(s.checkboxCount > 0 || s.textCount > 0) && (
+          {s.texts.length > 0 && (
+            <div className="space-y-2 mb-2">
+              {s.texts.map((t) => (
+                <div key={t.key}>
+                  <div className="text-xs text-slate-400 mb-0.5">{t.prompt}</div>
+                  <p className="text-[13px] italic text-slate-700 whitespace-pre-line">« {t.value} »</p>
+                </div>
+              ))}
+            </div>
+          )}
+          {s.checkboxCount > 0 && (
             <div className="text-xs text-slate-500">
-              {s.checkboxCount > 0 && <span>{s.checkboxCount} question{s.checkboxCount > 1 ? "s" : ""} à choix · </span>}
-              {s.textCount > 0 && <span>{s.textCount} note{s.textCount > 1 ? "s" : ""}</span>}
+              {s.checkboxCount} question{s.checkboxCount > 1 ? "s" : ""} à choix
             </div>
           )}
         </li>

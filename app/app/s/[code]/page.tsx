@@ -10,6 +10,7 @@ export default async function LandingPage({ params }: { params: Promise<{ code: 
   const p = await findParticipantByCode(code);
   const consented = !!p?.consentAt;
   const baselineDone = !!p?.baselineDoneAt;
+  const subObjectivesDone = !!p?.subObjectivesDoneAt;
   const profileSelected = !!p?.profileKey;
 
   // Une fois le profil choisi (onboarding terminé), on n'affiche plus la page de
@@ -27,7 +28,10 @@ export default async function LandingPage({ params }: { params: Promise<{ code: 
   if (consented && !baselineDone) {
     nextHref = `/s/${code}/baseline`;
     label = "Reprendre le questionnaire";
-  } else if (baselineDone && !profileSelected) {
+  } else if (baselineDone && !subObjectivesDone) {
+    nextHref = `/s/${code}/sous-objectifs`;
+    label = "Définir mes sous-objectifs";
+  } else if (subObjectivesDone && !profileSelected) {
     nextHref = `/s/${code}/profil`;
     label = "Choisir mon profil";
   }

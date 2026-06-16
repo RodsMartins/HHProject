@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { practiceSchedule, participant } from "./schema";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, desc } from "drizzle-orm";
 
 export type Frequency = "daily" | "every_2_days" | "twice_weekly" | "custom";
 
@@ -55,6 +55,35 @@ export async function listSchedulesForParticipant(participantId: string): Promis
     notes: r.notes,
     pausedAt: r.pausedAt as Date | null,
     createdAt: r.createdAt as Date,
+  }));
+}
+
+export type ScheduleWithParticipant = Schedule & {
+  participantCode: string;
+  participantLabel: string | null;
+};
+
+/** Tous les rappels actifs (non en pause), participants non archivés, plus récents d'abord. */
+export async function listAllSchedules(): Promise<ScheduleWithParticipant[]> {
+  const rows = await db
+    .select({ s: practiceSchedule, code: participant.code, label: participant.label })
+    .from(practiceSchedule)
+    .innerJoin(participant, eq(participant.id, practiceSchedule.participantId))
+    .where(and(isNull(participant.archivedAt), isNull(practiceSchedule.pausedAt)))
+    .orderBy(desc(practiceSchedule.createdAt));
+  return rows.map((r) => ({
+    id: r.s.id,
+    participantId: r.s.participantId,
+    exerciseKey: r.s.exerciseKey,
+    frequency: r.s.frequency as Frequency,
+    timeOfDay: r.s.timeOfDay,
+    daysOfWeek: (r.s.daysOfWeek ?? []) as number[],
+    startsAt: r.s.startsAt as Date | null,
+    notes: r.s.notes,
+    pausedAt: r.s.pausedAt as Date | null,
+    createdAt: r.s.createdAt as Date,
+    participantCode: r.code,
+    participantLabel: r.label,
   }));
 }
 

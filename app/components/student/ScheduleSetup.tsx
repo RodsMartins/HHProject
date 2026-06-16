@@ -58,6 +58,7 @@ export function ScheduleSetup({
       <p className="text-sm text-slate-600 mb-4">
         À quelle fréquence aimerais-tu pratiquer <strong>{exerciseTitle}</strong> ?<br />
         Nous transmettrons cette info à l&apos;équipe de recherche qui pourra t&apos;envoyer un rappel.
+        {" "}Tu pourras ensuite les modifier dans ta page d&apos;accueil.
       </p>
 
       <div className="space-y-2 mb-4">
@@ -65,7 +66,7 @@ export function ScheduleSetup({
           [
             { v: "daily", label: "Chaque jour" },
             { v: "every_2_days", label: "Tous les 2 jours" },
-            { v: "twice_weekly", label: "2 fois par semaine (minimum)" },
+            { v: "twice_weekly", label: "1 fois par semaine (minimum)" },
           ] as { v: Frequency; label: string }[]
         ).map((o) => (
           <button
