@@ -3,6 +3,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type Phase = "idle" | "focus" | "break" | "done";
 
+const PRESETS = [10, 15, 20, 25, 30, 45, 50];
+const STORE = "hh_pomodoro_timer";
+
+type Persisted = { phase: Phase; endAt: number | null; pausedRemaining: number | null; chosenMin: number };
+
+function readPersisted(): Persisted | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as Persisted;
+    if (p.phase !== "focus" && p.phase !== "break") return null; // ne restaure que les timers actifs
+    return p;
+  } catch {
+    return null;
+  }
+}
+
 function fmt(s: number): string {
   if (s < 0) s = 0;
   const m = Math.floor(s / 60);
@@ -35,30 +53,41 @@ export function PomodoroTimer({
 }: {
   durationMin?: number;
   breakMin?: number;
-  onComplete?: () => void;
+  onComplete?: (chosenMin?: number) => void;
 }) {
-  // Wall-clock based: endAt = timestamp when phase ends. Survives tab sleep / device sleep.
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [endAt, setEndAt] = useState<number | null>(null);
-  const [pausedRemaining, setPausedRemaining] = useState<number | null>(null);
+  // Restauration depuis localStorage (survit à la navigation / fermeture de page).
+  const persisted = typeof window !== "undefined" ? readPersisted() : null;
+  const [phase, setPhase] = useState<Phase>(persisted?.phase ?? "idle");
+  const [endAt, setEndAt] = useState<number | null>(persisted?.endAt ?? null);
+  const [pausedRemaining, setPausedRemaining] = useState<number | null>(persisted?.pausedRemaining ?? null);
+  const [chosenMin, setChosenMin] = useState<number>(persisted?.chosenMin ?? durationMin);
   const [now, setNow] = useState(() => Date.now());
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const completedFiredRef = useRef(false);
 
   const running = endAt !== null;
 
-  // Compute remaining each render from wall clock — auto-corrects after sleep.
+  // Persiste l'état à chaque changement (efface si idle/done).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (phase === "focus" || phase === "break") {
+      localStorage.setItem(STORE, JSON.stringify({ phase, endAt, pausedRemaining, chosenMin } satisfies Persisted));
+    } else {
+      localStorage.removeItem(STORE);
+    }
+  }, [phase, endAt, pausedRemaining, chosenMin]);
+
+  // Temps restant calculé depuis l'horloge murale — corrige après veille/onglet en arrière-plan.
   const computeRemaining = useCallback(() => {
     if (endAt !== null) return Math.max(0, Math.ceil((endAt - now) / 1000));
     if (pausedRemaining !== null) return pausedRemaining;
-    return durationMin * 60;
-  }, [endAt, pausedRemaining, now, durationMin]);
+    return chosenMin * 60;
+  }, [endAt, pausedRemaining, now, chosenMin]);
 
   const remaining = computeRemaining();
-  const total = (phase === "break" ? breakMin : durationMin) * 60;
+  const total = (phase === "break" ? breakMin : chosenMin) * 60;
   const pct = total > 0 ? ((total - remaining) / total) * 100 : 0;
 
-  // Tick + phase transition. Also fires on visibilitychange to snap back fast after wake.
   useEffect(() => {
     if (!running) return;
     const tickNow = () => setNow(Date.now());
@@ -75,14 +104,13 @@ export function PomodoroTimer({
     };
   }, [running]);
 
-  // Phase transition when remaining hits zero.
   useEffect(() => {
     if (endAt === null) return;
     if (remaining > 0) return;
     if (phase === "focus") {
       if (!completedFiredRef.current) {
         completedFiredRef.current = true;
-        onComplete?.();
+        onComplete?.(chosenMin);
       }
       beep();
       if (breakMin > 0) {
@@ -97,17 +125,16 @@ export function PomodoroTimer({
       setPhase("done");
       setEndAt(null);
     }
-  }, [remaining, endAt, phase, breakMin, onComplete]);
+  }, [remaining, endAt, phase, breakMin, onComplete, chosenMin]);
 
   const start = () => {
     if (phase === "idle" || phase === "done") {
       setPhase("focus");
       completedFiredRef.current = false;
-      setEndAt(Date.now() + durationMin * 60_000);
+      setEndAt(Date.now() + chosenMin * 60_000);
       setPausedRemaining(null);
       return;
     }
-    // Resume from pause: rebuild endAt from pausedRemaining
     if (pausedRemaining !== null) {
       setEndAt(Date.now() + pausedRemaining * 1000);
       setPausedRemaining(null);
@@ -131,11 +158,51 @@ export function PomodoroTimer({
   const colorFocus = "#C99B5B";
   const colorBreak = "#5B8C6E";
   const color = phase === "break" ? colorBreak : colorFocus;
+  const showChooser = phase === "idle" && pausedRemaining === null;
 
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-white p-5 text-center">
+      {/* Choix de la durée (avant de démarrer) */}
+      {showChooser && (
+        <div className="mb-4">
+          <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">Durée du focus</div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {PRESETS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setChosenMin(m)}
+                className={`h-9 min-w-[3rem] rounded-lg border px-3 text-sm font-medium ${
+                  chosenMin === m
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                    : "border-[var(--border)] bg-white text-slate-700 hover:border-[var(--primary)]"
+                }`}
+              >
+                {m} min
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-center gap-2 text-sm text-slate-500">
+            <label htmlFor="pomo-custom">Autre :</label>
+            <input
+              id="pomo-custom"
+              type="number"
+              min={1}
+              max={120}
+              value={chosenMin}
+              onChange={(e) => {
+                const n = parseInt(e.target.value, 10);
+                if (!Number.isNaN(n)) setChosenMin(Math.min(120, Math.max(1, n)));
+              }}
+              className="w-16 rounded-lg border border-[var(--border)] bg-white px-2 py-1 text-center outline-none focus:border-[var(--primary)]"
+            />
+            <span>min</span>
+          </div>
+        </div>
+      )}
+
       <div className="text-xs uppercase tracking-wide text-slate-500 mb-2">
-        {phase === "idle" && `Focus ${durationMin} min`}
+        {phase === "idle" && `Focus ${chosenMin} min`}
         {phase === "focus" && "Focus en cours"}
         {phase === "break" && `Pause ${breakMin} min`}
         {phase === "done" && "Terminé !"}
@@ -151,7 +218,7 @@ export function PomodoroTimer({
             onClick={start}
             className="inline-flex h-11 px-6 items-center justify-center rounded-xl bg-[var(--primary)] text-white text-sm font-medium hover:bg-[var(--primary-hover)]"
           >
-            {phase === "idle" ? "Démarrer" : "Reprendre"}
+            {phase === "idle" && pausedRemaining === null ? "Démarrer" : "Reprendre"}
           </button>
         )}
         {running && (

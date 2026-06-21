@@ -85,6 +85,7 @@ export function BaselineFlow({ code, sections }: { code: string; sections: Basel
             <LikertScale
               name={it.key}
               scale={it.scale}
+              min={it.min}
               labels={it.labels}
               value={(answers[it.key] as number) ?? undefined}
               onChange={(v) => set(it.key, v)}

@@ -552,40 +552,51 @@ export function PointDeChoixFlow({ code, exerciseKey }: { code: string; exercise
   );
 }
 
-function CommitTimer({ durationMin, onComplete }: { durationMin: number; onComplete: () => void }) {
-  const [remaining, setRemaining] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
+function CommitTimer({ durationMin, onComplete }: { durationMin: number; onComplete?: () => void }) {
+  // Horloge murale (endAt) : ne gèle pas quand l'écran se verrouille / l'app passe en arrière-plan.
+  const [endAt, setEndAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const beepedRef = useRef(false);
 
-  useEffect(() => () => { if (intervalRef.current) clearInterval(intervalRef.current); }, []);
+  useEffect(() => {
+    if (endAt === null) return;
+    const tick = () => setNow(Date.now());
+    intervalRef.current = setInterval(tick, 250);
+    const onVis = () => { if (document.visibilityState === "visible") tick(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", tick);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", tick);
+    };
+  }, [endAt]);
+
+  const remaining = endAt === null ? null : Math.max(0, Math.ceil((endAt - now) / 1000));
+  const done = remaining === 0;
+
+  useEffect(() => {
+    if (done && !beepedRef.current) {
+      beepedRef.current = true;
+      try {
+        const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = 660;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.0);
+        o.start(); o.stop(ctx.currentTime + 1.1);
+      } catch {}
+    }
+  }, [done, onComplete]);
 
   const start = () => {
-    setRemaining(durationMin * 60);
-    setDone(false);
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(() => {
-      setRemaining((s) => {
-        if (s === null) return null;
-        if (s <= 1) {
-          if (intervalRef.current) clearInterval(intervalRef.current);
-          intervalRef.current = null;
-          setDone(true);
-          try {
-            const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.connect(g); g.connect(ctx.destination);
-            o.frequency.value = 660;
-            g.gain.setValueAtTime(0.0001, ctx.currentTime);
-            g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.04);
-            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.0);
-            o.start(); o.stop(ctx.currentTime + 1.1);
-          } catch {}
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
+    beepedRef.current = false;
+    setNow(Date.now());
+    setEndAt(Date.now() + durationMin * 60_000);
   };
 
   if (remaining === null) {

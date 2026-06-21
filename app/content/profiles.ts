@@ -26,7 +26,7 @@ export const profiles: Profile[] = [
     description:
       "Sarah essaie de se concentrer, mais son attention s'éparpille rapidement. Pendant qu'elle lit un texte, elle pense soudainement à autre chose : un problème à régler, une conversation passée, tout ce qu'elle doit faire demain…\n\nElle passe beaucoup de temps \"dans sa tête\". Même lorsqu'elle est assise devant son travail, elle a l'impression de ne pas être vraiment présente.\n\nElle se dit souvent :\n« Mon cerveau ne s'arrête jamais. »\n« Pourquoi je n'arrive pas à rester concentrée ? »\n\nSarah procrastine plutôt parce qu'elle a de la difficulté à garder son attention sur une tâche que par manque de volonté.",
     accent: "#C9A66B",
-    exercises: ["meditation_respiration", "pomodoro", "priorisation"],
+    exercises: ["meditation_respiration", "point_de_choix", "pomodoro", "priorisation"],
   },
   {
     key: "julien",

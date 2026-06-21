@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  // `wide` n'élargit QUE sur grand écran (desktop) ; sur mobile reste en colonne étroite.
   return (
-    <main className="mx-auto w-full max-w-md min-h-svh px-5 pb-28 pt-6">
+    <main className={`mx-auto w-full min-h-svh px-5 pb-28 pt-6 ${wide ? "max-w-md lg:max-w-6xl" : "max-w-md"}`}>
       {children}
     </main>
   );

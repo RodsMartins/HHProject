@@ -68,6 +68,7 @@ export function ExerciseScreen({
             <LikertScale
               name={item.key}
               scale={item.scale}
+              min={item.min}
               labels={item.labels}
               value={(answers[item.key] as number) ?? undefined}
               onChange={(v) => set(item.key, v)}
@@ -164,9 +165,9 @@ export function ExerciseScreen({
           <PomodoroTimer
             durationMin={item.durationMin ?? 25}
             breakMin={item.breakMin ?? 5}
-            onComplete={() => {
+            onComplete={(min) => {
               setPomodoroDone(true);
-              set(item.key, { completed: true, completedAt: new Date().toISOString(), durationMin: item.durationMin ?? 25 });
+              set(item.key, { completed: true, completedAt: new Date().toISOString(), durationMin: min ?? item.durationMin ?? 25 });
             }}
           />
         );

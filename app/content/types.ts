@@ -2,7 +2,10 @@ export type LikertItem = {
   kind: "likert";
   key: string;
   prompt: string;
-  scale: 4 | 5;
+  /** Borne haute de l'échelle (ex. 4, 5, ou 10). */
+  scale: number;
+  /** Borne basse (défaut 1 ; mettre 0 pour une échelle 0–10). */
+  min?: number;
   labels: [string, string];
 };
 

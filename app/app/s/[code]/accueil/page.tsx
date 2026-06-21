@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { findParticipantByCode } from "@/lib/participant";
 import { getExercisesForProfileResolved, getResolvedProfile } from "@/lib/resolve-content";
 import { Shell, Heading } from "@/components/student/Shell";
-import { getExerciseProgress, getActiveContracts, getActiveThoughtContracts, canChooseSecondProfile, getInitialObjective } from "@/lib/participant-state";
+import { getExerciseProgress, getActiveContracts, getActiveThoughtContracts, canChooseSecondProfile, getInitialObjective, getSubObjectives } from "@/lib/participant-state";
 import { ContractCard, ThoughtContractCard } from "@/components/student/ContractForm";
 import { db } from "@/lib/db";
 import { exerciseAttempt } from "@/lib/schema";
@@ -65,9 +65,10 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
     );
   const isAlex = p.profileKey === "alex";
   const objective = await getInitialObjective(p.id);
+  const subObjectives = await getSubObjectives(p.id);
 
   return (
-    <Shell>
+    <Shell wide>
       <div className="flex items-baseline justify-between mb-4">
         <Heading>Bonjour</Heading>
         <span className="text-xs text-slate-400 font-mono">{p.code}</span>
@@ -91,8 +92,21 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
         <div className="mb-6 rounded-2xl border border-[var(--accent)]/30 bg-gradient-to-br from-amber-50 to-white p-4">
           <div className="text-xs uppercase tracking-wide text-[var(--accent)] mb-1">Mon objectif</div>
           <p className="text-[15px] leading-relaxed text-slate-800 whitespace-pre-line">{objective}</p>
-          <Link href={`/s/${code}/sous-objectifs`} className="mt-2 inline-block text-xs text-[var(--primary)] underline">
-            voir mes sous-objectifs →
+          {subObjectives.length > 0 && (
+            <ul className="mt-3 space-y-1.5 border-t border-[var(--accent)]/20 pt-3">
+              {subObjectives.map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex items-start gap-2 text-slate-700">
+                    <span className="text-[var(--accent)]">{s.score === 10 ? "✓" : "•"}</span>
+                    <span>{s.text}</span>
+                  </span>
+                  <span className="text-xs font-mono text-slate-500 flex-shrink-0">{s.score}/10</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href={`/s/${code}/sous-objectifs`} className="mt-3 inline-block text-xs text-[var(--primary)] underline">
+            {subObjectives.length > 0 ? "gérer mes sous-objectifs →" : "voir mes sous-objectifs →"}
           </Link>
         </div>
       )}
@@ -100,6 +114,8 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
       {/* Push notifications opt-in — shown once a reminder is scheduled */}
       {schedules.length > 0 && vapidKey && <PushSetup code={code} vapidKey={vapidKey} />}
 
+      {/* Desktop : les cartes se répartissent sur 2 colonnes (mobile = 1 colonne, inchangé). */}
+      <div className="lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid">
       {/* Latest contract — only Alex */}
       {isAlex && contracts.length > 0 && (
         <div className="mb-6">
@@ -320,6 +336,7 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
         )}
         <LogoutButton code={code} />
       </section>
+      </div>
     </Shell>
   );
 }
