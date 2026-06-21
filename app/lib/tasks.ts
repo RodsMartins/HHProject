@@ -8,6 +8,7 @@ export type Task = {
   id: string;
   text: string;
   priority: Priority;
+  color: string | null;
   dueDate: Date | null;
   doneAt: Date | null;
   createdAt: Date;
@@ -25,6 +26,7 @@ export async function listActiveTasks(participantId: string): Promise<Task[]> {
     id: r.id,
     text: r.text,
     priority: r.priority as Priority,
+    color: r.color ?? null,
     dueDate: r.dueDate as Date | null,
     doneAt: r.doneAt as Date | null,
     createdAt: r.createdAt as Date,
@@ -41,6 +43,7 @@ export async function listAllTasks(participantId: string): Promise<Task[]> {
     id: r.id,
     text: r.text,
     priority: r.priority as Priority,
+    color: r.color ?? null,
     dueDate: r.dueDate as Date | null,
     doneAt: r.doneAt as Date | null,
     createdAt: r.createdAt as Date,

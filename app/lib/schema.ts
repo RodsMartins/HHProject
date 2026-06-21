@@ -214,6 +214,7 @@ export const participantTask = pgTable("participant_task", {
     .references(() => participant.id, { onDelete: "cascade" }),
   text: text("text").notNull(),
   priority: text("priority").notNull().default("P2"),
+  color: text("color"),
   dueDate: timestamp("due_date", { mode: "date" }),
   doneAt: timestamp("done_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),

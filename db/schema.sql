@@ -122,3 +122,6 @@ CREATE TABLE IF NOT EXISTS admin_push_subscription (
   failed_at     TIMESTAMPTZ,
   UNIQUE (admin_user_id, endpoint)
 );
+
+-- Couleur de tâche (migration 008)
+ALTER TABLE participant_task ADD COLUMN IF NOT EXISTS color TEXT;

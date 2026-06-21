@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { participantTask } from "@/lib/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { findParticipantByCode } from "@/lib/participant";
+import { isTaskColor } from "@/lib/task-colors";
 
 export const runtime = "nodejs";
 
@@ -16,12 +17,14 @@ export async function PATCH(
   const body = (await req.json()) as {
     text?: string;
     priority?: string;
+    color?: string | null;
     done?: boolean;
     dueDate?: string | null;
   };
   const patch: Record<string, unknown> = { updatedAt: sql`now()` };
   if (typeof body.text === "string") patch.text = body.text;
   if (body.priority && ["P1", "P2", "P3"].includes(body.priority)) patch.priority = body.priority;
+  if (body.color === null || isTaskColor(body.color)) patch.color = body.color ?? null;
   if (typeof body.done === "boolean") patch.doneAt = body.done ? sql`now()` : null;
   if (body.dueDate !== undefined) patch.dueDate = body.dueDate ? new Date(body.dueDate) : null;
   await db

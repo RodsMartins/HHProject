@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { TASK_COLORS } from "@/lib/task-colors";
 
 type Task = {
   id: string;
   text: string;
   priority: "P1" | "P2" | "P3";
+  color: string | null;
   dueDate: string | null;
   doneAt: string | null;
   createdAt: string;
@@ -27,6 +29,7 @@ export function TaskListEditor({ code }: { code: string }) {
   const [loading, setLoading] = useState(true);
   const [newText, setNewText] = useState("");
   const [newPriority, setNewPriority] = useState<Task["priority"]>("P2");
+  const [newColor, setNewColor] = useState<string>(TASK_COLORS[0].value);
   const [busy, setBusy] = useState(false);
   const [showDone, setShowDone] = useState(false);
 
@@ -51,7 +54,7 @@ export function TaskListEditor({ code }: { code: string }) {
     const res = await fetch(`/s/${code}/api/task`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, priority: newPriority }),
+      body: JSON.stringify({ text, priority: newPriority, color: newColor }),
     });
     setBusy(false);
     if (res.ok) {
@@ -59,6 +62,15 @@ export function TaskListEditor({ code }: { code: string }) {
       setNewPriority("P2");
       await reload();
     }
+  };
+
+  const changeColor = async (t: Task, color: string) => {
+    await fetch(`/s/${code}/api/task/${t.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ color }),
+    });
+    await reload();
   };
 
   const toggleDone = async (t: Task) => {
@@ -121,6 +133,20 @@ export function TaskListEditor({ code }: { code: string }) {
               + Ajouter
             </button>
           </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-slate-400 mr-1">Couleur :</span>
+            {TASK_COLORS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                onClick={() => setNewColor(c.value)}
+                title={c.label}
+                aria-label={c.label}
+                className={`h-6 w-6 rounded-full border-2 transition ${newColor === c.value ? "border-slate-800" : "border-transparent hover:border-slate-300"}`}
+                style={{ background: c.value }}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
@@ -136,10 +162,13 @@ export function TaskListEditor({ code }: { code: string }) {
           </div>
         ) : (
           <ul className="space-y-2">
-            {active.map((t) => (
+            {active.map((t) => {
+              const ec = t.color ?? PRIORITY_COLOR[t.priority];
+              return (
               <li
                 key={t.id}
-                className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-white p-3"
+                className="flex items-start gap-3 rounded-xl border border-l-4 border-[var(--border)] bg-white p-3"
+                style={{ borderLeftColor: ec }}
               >
                 <button
                   type="button"
@@ -166,6 +195,19 @@ export function TaskListEditor({ code }: { code: string }) {
                       ajoutée {new Date(t.createdAt).toLocaleDateString("fr-CH", { day: "numeric", month: "short" })}
                     </span>
                   </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {TASK_COLORS.map((c) => (
+                      <button
+                        key={c.value}
+                        type="button"
+                        onClick={() => changeColor(t, c.value)}
+                        title={c.label}
+                        aria-label={c.label}
+                        className={`h-5 w-5 rounded-full border-2 transition ${ec === c.value ? "border-slate-800" : "border-transparent hover:border-slate-300"}`}
+                        style={{ background: c.value }}
+                      />
+                    ))}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -176,7 +218,8 @@ export function TaskListEditor({ code }: { code: string }) {
                   ×
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

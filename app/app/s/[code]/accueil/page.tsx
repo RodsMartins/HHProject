@@ -69,9 +69,9 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
 
   return (
     <Shell wide>
-      <div className="flex items-baseline justify-between mb-4">
-        <Heading>Bonjour</Heading>
-        <span className="text-xs text-slate-400 font-mono">{p.code}</span>
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <Heading>Centre de contrôle{p.label ? ` de ${p.label}` : ""}</Heading>
+        <span className="text-xs text-slate-400 font-mono flex-shrink-0">{p.code}</span>
       </div>
       <p className="text-sm text-slate-500 mb-6">
         Profil :{" "}
@@ -272,22 +272,7 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
         </section>
       )}
 
-      {/* Gestion des rappels programmés — version synthétique, en fin de page */}
-      {schedules.length > 0 && (
-        <ReminderManager
-          code={code}
-          reminders={schedules.map((s) => ({
-            exerciseKey: s.exerciseKey,
-            exerciseTitle: exercises.find((e) => e.key === s.exerciseKey)?.title ?? s.exerciseKey,
-            frequency: s.frequency,
-            timeOfDay: s.timeOfDay,
-            daysOfWeek: s.daysOfWeek,
-            description: describeSchedule(s),
-          }))}
-        />
-      )}
-
-      {/* Tasks list at bottom — after exercises */}
+      {/* Tasks list — after exercises */}
       {activeTasks.length > 0 && (
         <section className="mb-8">
           <h2 className="text-sm font-medium text-slate-700 mb-3">Mes tâches en cours</h2>
@@ -299,7 +284,7 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
                   <li key={t.id} className="flex items-start gap-2 text-[14px] text-slate-700">
                     <span
                       className="inline-block mt-1 h-1.5 w-1.5 rounded-full flex-shrink-0"
-                      style={{ background: PRIORITY_COLOR[t.priority] ?? "#94A3B8" }}
+                      style={{ background: t.color ?? PRIORITY_COLOR[t.priority] ?? "#94A3B8" }}
                       aria-label={t.priority}
                     />
                     <span className="flex-1">{t.text}</span>
@@ -319,6 +304,21 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
             </div>
           </div>
         </section>
+      )}
+
+      {/* Gestion des rappels — sous les tâches */}
+      {schedules.length > 0 && (
+        <ReminderManager
+          code={code}
+          reminders={schedules.map((s) => ({
+            exerciseKey: s.exerciseKey,
+            exerciseTitle: exercises.find((e) => e.key === s.exerciseKey)?.title ?? s.exerciseKey,
+            frequency: s.frequency,
+            timeOfDay: s.timeOfDay,
+            daysOfWeek: s.daysOfWeek,
+            description: describeSchedule(s),
+          }))}
+        />
       )}
 
       <section className="space-y-2 pt-2 border-t border-[var(--border)]">

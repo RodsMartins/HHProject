@@ -78,8 +78,7 @@ export const loving_kindness: Exercise = {
       kind: "likert",
       key: "lk_valeur_resultats",
       prompt: "À quel point as-tu tendance à associer ta valeur personnelle à tes résultats scolaires ?",
-      scale: 10,
-      min: 0,
+      scale: 4,
       labels: ["Pas du tout", "Énormément"],
     },
     {
