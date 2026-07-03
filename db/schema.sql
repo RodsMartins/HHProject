@@ -174,5 +174,6 @@ CREATE TABLE IF NOT EXISTS survey_response (
   f5  INT NOT NULL CHECK (f5  BETWEEN 1 AND 5),
   f6  INT NOT NULL CHECK (f6  BETWEEN 1 AND 5),
   f_comment           TEXT,
-  q21_suggestions     TEXT
+  q21_suggestions     TEXT,
+  comments            JSONB NOT NULL DEFAULT '{}'::jsonb  -- migration 011 : commentaires par question
 );

@@ -30,6 +30,12 @@ export const SATISFACTION_CONSIGNE =
   "Choisis le chiffre qui représente le plus précisément la qualité du site web que tu évalues. " +
   "Tous les items sont évalués sur une échelle de 5 points allant de « 1. inadéquat » à « 5. excellent ».";
 
+export const SATISFACTION_HONESTY_NOTE =
+  "Sois honnête : ce sont tes critiques qui nous font avancer. " +
+  "Ne mets pas de bonnes notes pour nous faire plaisir — si quelque chose t'a agacé·e, " +
+  "ennuyé·e ou semblé raté, dis-le franchement. Un retour sincère nous aide bien plus " +
+  "qu'un retour gentil.";
+
 export const SATISFACTION_PRELIM = {
   prompt: "Est-ce que tu as déjà utilisé une app / un site similaire pour la procrastination ?",
   functionsPrompt: "Quelles fonctions faisaient partie de cette app / ce site ?",

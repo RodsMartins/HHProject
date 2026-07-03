@@ -46,6 +46,16 @@ export async function POST(
     scales[k] = v;
   }
 
+  // Commentaires facultatifs par question : uniquement les clés d'échelle connues.
+  const comments: Record<string, string> = {};
+  if (body.comments && typeof body.comments === "object") {
+    const raw = body.comments as Record<string, unknown>;
+    for (const k of REQUIRED_SCALE_KEYS) {
+      const c = cleanText(raw[k]);
+      if (c) comments[k] = c;
+    }
+  }
+
   try {
     await db.transaction(async (tx) => {
       // Usage unique : ne complète que si le lien est encore actif (anti double-envoi).
@@ -72,6 +82,7 @@ export async function POST(
         q13Comment: cleanText(body.q13_comment),
         fComment: cleanText(body.f_comment),
         q21Suggestions: cleanText(body.q21_suggestions),
+        comments,
       });
     });
   } catch (e) {

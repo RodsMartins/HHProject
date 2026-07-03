@@ -271,6 +271,7 @@ export const surveyResponse = pgTable("survey_response", {
   f6: integer("f6").notNull(),
   fComment: text("f_comment"),
   q21Suggestions: text("q21_suggestions"),
+  comments: jsonb("comments").notNull().default({}),
 });
 
 export type Participant = typeof participant.$inferSelect;

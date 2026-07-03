@@ -70,6 +70,7 @@ export default async function SatisfactionDetailPage({
 function SurveyResults({ r }: { r: SurveyResponse }) {
   const scores = computeScores(r);
   const scaleValue = (k: ScaleKey) => r[k];
+  const questionComments = (r.comments ?? {}) as Record<string, string>;
   const textValue: Record<TextKey, string | null> = {
     q7_comment: r.q7Comment,
     q13_comment: r.q13Comment,
@@ -136,6 +137,11 @@ function SurveyResults({ r }: { r: SurveyResponse }) {
                     <span className="font-medium">{v} / 5</span>
                     {optionLabel && <span className="text-slate-600"> · {optionLabel}</span>}
                   </p>
+                  {questionComments[b.key] && (
+                    <p className="mt-1 text-sm italic text-slate-700 whitespace-pre-line">
+                      💬 {questionComments[b.key]}
+                    </p>
+                  )}
                 </div>
               );
             })}
