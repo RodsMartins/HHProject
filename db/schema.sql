@@ -134,7 +134,8 @@ CREATE TABLE IF NOT EXISTS survey_invitation (
   label        TEXT,
   created_at   TIMESTAMPTZ DEFAULT now(),
   completed_at TIMESTAMPTZ,
-  revoked_at   TIMESTAMPTZ
+  revoked_at   TIMESTAMPTZ,
+  archived_at  TIMESTAMPTZ  -- migration 010
 );
 
 CREATE TABLE IF NOT EXISTS survey_response (

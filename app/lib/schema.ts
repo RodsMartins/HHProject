@@ -228,6 +228,7 @@ export const surveyInvitation = pgTable("survey_invitation", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   completedAt: timestamp("completed_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
 });
 
 export const surveyResponse = pgTable("survey_response", {

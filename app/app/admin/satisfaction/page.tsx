@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { db } from "@/lib/db";
-import { surveyInvitation } from "@/lib/schema";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { surveyInvitation, surveyResponse } from "@/lib/schema";
+import { and, desc, eq, isNull, isNotNull } from "drizzle-orm";
 import { newSurveyToken } from "@/lib/codes";
 import { revalidatePath } from "next/cache";
 import { CopyLink } from "../participants/CopyLink";
+import { SATISFACTION_SECTIONS, type ScaleKey } from "@/content/satisfaction";
+import { computeScores, mean, fmt, ScoreCardRow } from "./scores";
 
 async function createInvitationAction(formData: FormData) {
   "use server";
@@ -42,6 +44,30 @@ async function revokeInvitationAction(formData: FormData) {
   revalidatePath("/admin/satisfaction");
 }
 
+async function archiveInvitationAction(formData: FormData) {
+  "use server";
+  await requireSession();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await db
+    .update(surveyInvitation)
+    .set({ archivedAt: new Date() })
+    .where(and(eq(surveyInvitation.id, id), isNull(surveyInvitation.archivedAt)));
+  revalidatePath("/admin/satisfaction");
+}
+
+async function unarchiveInvitationAction(formData: FormData) {
+  "use server";
+  await requireSession();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  await db
+    .update(surveyInvitation)
+    .set({ archivedAt: null })
+    .where(eq(surveyInvitation.id, id));
+  revalidatePath("/admin/satisfaction");
+}
+
 function StatusBadge({ inv }: { inv: { completedAt: Date | null; revokedAt: Date | null } }) {
   if (inv.revokedAt)
     return (
@@ -62,39 +88,139 @@ function StatusBadge({ inv }: { inv: { completedAt: Date | null; revokedAt: Date
   );
 }
 
-export default async function SatisfactionAdminPage() {
+export default async function SatisfactionAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ archived?: string }>;
+}) {
   await requireSession();
+  const { archived } = await searchParams;
+  const showArchived = archived === "1";
+
   const rows = await db
     .select()
     .from(surveyInvitation)
+    .where(
+      showArchived ? isNotNull(surveyInvitation.archivedAt) : isNull(surveyInvitation.archivedAt)
+    )
     .orderBy(desc(surveyInvitation.createdAt));
   const publicUrl = process.env.PUBLIC_URL ?? "";
 
+  // Agrégation : toutes les réponses des liens NON archivés
+  const respRows = await db
+    .select({ r: surveyResponse })
+    .from(surveyResponse)
+    .innerJoin(surveyInvitation, eq(surveyResponse.invitationId, surveyInvitation.id))
+    .where(isNull(surveyInvitation.archivedAt));
+  const responses = respRows.map((x) => x.r);
+  const perResponse = responses.map(computeScores);
+  const agg =
+    perResponse.length > 0
+      ? {
+          A: mean(perResponse.map((s) => s.A)),
+          B: mean(perResponse.map((s) => s.B)),
+          C: mean(perResponse.map((s) => s.C)),
+          D: mean(perResponse.map((s) => s.D)),
+          global: mean(perResponse.map((s) => s.global)),
+        }
+      : null;
+
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-serif text-2xl text-slate-900">Satisfaction</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Liens uniques vers le formulaire d&apos;évaluation du site web (uMARS).
-          </p>
+          <h1 className="font-serif text-2xl text-slate-900">
+            {showArchived ? "Satisfaction — liens archivés" : "Satisfaction"}
+          </h1>
+          <div className="mt-1 text-sm">
+            {showArchived ? (
+              <Link href="/admin/satisfaction" className="text-[var(--primary)] hover:underline">
+                ← Voir les actifs
+              </Link>
+            ) : (
+              <Link
+                href="/admin/satisfaction?archived=1"
+                className="text-slate-500 hover:text-[var(--primary)] hover:underline"
+              >
+                Voir les archivés →
+              </Link>
+            )}
+          </div>
         </div>
-        <form action={createInvitationAction} className="flex items-center gap-2">
-          <input
-            name="label"
-            placeholder="Libellé optionnel (ex. Marie)"
-            className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--primary)]"
-          />
-          <button className="inline-flex h-10 items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-white hover:bg-[var(--primary-hover)] whitespace-nowrap">
-            Générer un nouveau lien
-          </button>
-        </form>
+        {!showArchived && (
+          <form action={createInvitationAction} className="flex items-center gap-2">
+            <input
+              name="label"
+              placeholder="Nom du/de la participant·e"
+              className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--primary)]"
+            />
+            <button className="inline-flex h-10 items-center justify-center rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-white hover:bg-[var(--primary-hover)] whitespace-nowrap">
+              Générer un nouveau lien
+            </button>
+          </form>
+        )}
       </div>
+
+      {!showArchived && (
+        <div>
+          <h2 className="font-serif text-lg text-slate-900 mb-3">
+            Agrégation — {responses.length}{" "}
+            {responses.length > 1 ? "réponses non archivées" : "réponse non archivée"}
+          </h2>
+          {agg ? (
+            <>
+              <ScoreCardRow s={agg} />
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm text-[var(--primary)]">
+                  Moyennes par question
+                </summary>
+                <div className="mt-2 rounded-2xl border border-[var(--border)] bg-white overflow-hidden">
+                  <table className="adm-table">
+                    <thead>
+                      <tr>
+                        <th>Section</th>
+                        <th>Question</th>
+                        <th>Moyenne</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {SATISFACTION_SECTIONS.flatMap((s) =>
+                        s.blocks
+                          .filter((b) => b.kind !== "text")
+                          .map((b) => {
+                            const key = b.key as ScaleKey;
+                            return (
+                              <tr key={key}>
+                                <td className="text-slate-500">{s.title}</td>
+                                <td>
+                                  <span className="font-mono text-xs text-slate-400">{key}</span>{" "}
+                                  {"title" in b ? b.title : ""}
+                                </td>
+                                <td className="font-medium">
+                                  {fmt(mean(responses.map((r) => r[key])))} / 5
+                                </td>
+                              </tr>
+                            );
+                          })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">
+              Aucune réponse complétée pour l&apos;instant — les scores agrégés apparaîtront ici.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="rounded-2xl border border-[var(--border)] bg-white overflow-hidden">
         <table className="adm-table">
           <thead>
             <tr>
-              <th>Libellé</th>
+              <th>Nom / libellé</th>
               <th>Lien</th>
               <th>Créé</th>
               <th>Statut</th>
@@ -105,10 +231,21 @@ export default async function SatisfactionAdminPage() {
           <tbody>
             {rows.map((r) => {
               const url = `${publicUrl}/satisfaction/${r.token}`;
-              const active = !r.completedAt && !r.revokedAt;
+              const pending = !r.completedAt && !r.revokedAt;
               return (
                 <tr key={r.id}>
-                  <td>{r.label ?? "—"}</td>
+                  <td>
+                    {r.completedAt ? (
+                      <Link
+                        href={`/admin/satisfaction/${r.id}`}
+                        className="text-[var(--primary)] hover:underline"
+                      >
+                        {r.label ?? "sans libellé"}
+                      </Link>
+                    ) : (
+                      (r.label ?? "—")
+                    )}
+                  </td>
                   <td>
                     <CopyLink url={url} />
                   </td>
@@ -122,23 +259,39 @@ export default async function SatisfactionAdminPage() {
                       : "—"}
                   </td>
                   <td>
-                    {r.completedAt ? (
-                      <Link
-                        href={`/admin/satisfaction/${r.id}`}
-                        className="text-[var(--primary)] hover:underline"
-                      >
-                        Voir les réponses
-                      </Link>
-                    ) : active ? (
-                      <form action={revokeInvitationAction}>
-                        <input type="hidden" name="id" value={r.id} />
-                        <button className="text-xs text-[var(--error)] hover:underline">
-                          Révoquer
-                        </button>
-                      </form>
-                    ) : (
-                      "—"
-                    )}
+                    <div className="flex items-center gap-3">
+                      {r.completedAt && (
+                        <Link
+                          href={`/admin/satisfaction/${r.id}`}
+                          className="text-xs text-[var(--primary)] hover:underline"
+                        >
+                          Voir les réponses
+                        </Link>
+                      )}
+                      {pending && !showArchived && (
+                        <form action={revokeInvitationAction}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <button className="text-xs text-[var(--error)] hover:underline">
+                            Révoquer
+                          </button>
+                        </form>
+                      )}
+                      {showArchived ? (
+                        <form action={unarchiveInvitationAction}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <button className="text-xs text-slate-500 hover:underline">
+                            Désarchiver
+                          </button>
+                        </form>
+                      ) : (
+                        <form action={archiveInvitationAction}>
+                          <input type="hidden" name="id" value={r.id} />
+                          <button className="text-xs text-slate-500 hover:underline">
+                            Archiver
+                          </button>
+                        </form>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
@@ -146,7 +299,9 @@ export default async function SatisfactionAdminPage() {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="text-center text-slate-500 py-8">
-                  Aucun lien généré. Cliquez sur « Générer un nouveau lien ».
+                  {showArchived
+                    ? "Aucun lien archivé."
+                    : "Aucun lien généré. Cliquez sur « Générer un nouveau lien »."}
                 </td>
               </tr>
             )}
