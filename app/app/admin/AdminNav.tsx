@@ -10,6 +10,7 @@ const LINKS: [string, string][] = [
   ["/admin/content", "Contenu"],
   ["/admin/reminders", "Rappels"],
   ["/admin/export", "Export"],
+  ["/admin/satisfaction", "Satisfaction"],
   ["/admin/admins", "Comptes"],
 ];
 

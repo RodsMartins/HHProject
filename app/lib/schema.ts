@@ -221,6 +221,59 @@ export const participantTask = pgTable("participant_task", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
 
+export const surveyInvitation = pgTable("survey_invitation", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  token: text("token").notNull().unique(),
+  label: text("label"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
+export const surveyResponse = pgTable("survey_response", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  invitationId: uuid("invitation_id")
+    .notNull()
+    .unique()
+    .references(() => surveyInvitation.id, { onDelete: "cascade" }),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow(),
+  prelimUsedSimilar: boolean("prelim_used_similar").notNull(),
+  prelimFunctions: text("prelim_functions"),
+  prelimHelped: text("prelim_helped"),
+  q1: integer("q1").notNull(),
+  q2: integer("q2").notNull(),
+  q3: integer("q3").notNull(),
+  q4: integer("q4").notNull(),
+  q5: integer("q5").notNull(),
+  q6: integer("q6").notNull(),
+  q7: integer("q7").notNull(),
+  q8: integer("q8").notNull(),
+  q9: integer("q9").notNull(),
+  q10: integer("q10").notNull(),
+  q11: integer("q11").notNull(),
+  q12: integer("q12").notNull(),
+  q13: integer("q13").notNull(),
+  q14: integer("q14").notNull(),
+  q15: integer("q15").notNull(),
+  q16: integer("q16").notNull(),
+  q17: integer("q17").notNull(),
+  q18: integer("q18").notNull(),
+  q19: integer("q19").notNull(),
+  q20: integer("q20").notNull(),
+  q7Comment: text("q7_comment"),
+  q13Comment: text("q13_comment"),
+  f1: integer("f1").notNull(),
+  f2: integer("f2").notNull(),
+  f3: integer("f3").notNull(),
+  f4: integer("f4").notNull(),
+  f5: integer("f5").notNull(),
+  f6: integer("f6").notNull(),
+  fComment: text("f_comment"),
+  q21Suggestions: text("q21_suggestions"),
+});
+
 export type Participant = typeof participant.$inferSelect;
+export type SurveyInvitation = typeof surveyInvitation.$inferSelect;
+export type SurveyResponse = typeof surveyResponse.$inferSelect;
 export type AdminUser = typeof adminUser.$inferSelect;
 export type AudioAsset = typeof audioAsset.$inferSelect;

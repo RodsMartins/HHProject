@@ -125,3 +125,53 @@ CREATE TABLE IF NOT EXISTS admin_push_subscription (
 
 -- Couleur de tâche (migration 008)
 ALTER TABLE participant_task ADD COLUMN IF NOT EXISTS color TEXT;
+
+-- Enquête de satisfaction uMARS (migration 009)
+
+CREATE TABLE IF NOT EXISTS survey_invitation (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  token        TEXT UNIQUE NOT NULL,
+  label        TEXT,
+  created_at   TIMESTAMPTZ DEFAULT now(),
+  completed_at TIMESTAMPTZ,
+  revoked_at   TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS survey_response (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invitation_id       UUID UNIQUE NOT NULL REFERENCES survey_invitation(id) ON DELETE CASCADE,
+  submitted_at        TIMESTAMPTZ DEFAULT now(),
+  prelim_used_similar BOOLEAN NOT NULL,
+  prelim_functions    TEXT,
+  prelim_helped       TEXT,
+  q1  INT NOT NULL CHECK (q1  BETWEEN 1 AND 5),
+  q2  INT NOT NULL CHECK (q2  BETWEEN 1 AND 5),
+  q3  INT NOT NULL CHECK (q3  BETWEEN 1 AND 5),
+  q4  INT NOT NULL CHECK (q4  BETWEEN 1 AND 5),
+  q5  INT NOT NULL CHECK (q5  BETWEEN 1 AND 5),
+  q6  INT NOT NULL CHECK (q6  BETWEEN 1 AND 5),
+  q7  INT NOT NULL CHECK (q7  BETWEEN 1 AND 5),
+  q8  INT NOT NULL CHECK (q8  BETWEEN 1 AND 5),
+  q9  INT NOT NULL CHECK (q9  BETWEEN 1 AND 5),
+  q10 INT NOT NULL CHECK (q10 BETWEEN 1 AND 5),
+  q11 INT NOT NULL CHECK (q11 BETWEEN 1 AND 5),
+  q12 INT NOT NULL CHECK (q12 BETWEEN 1 AND 5),
+  q13 INT NOT NULL CHECK (q13 BETWEEN 1 AND 5),
+  q14 INT NOT NULL CHECK (q14 BETWEEN 1 AND 5),
+  q15 INT NOT NULL CHECK (q15 BETWEEN 1 AND 5),
+  q16 INT NOT NULL CHECK (q16 BETWEEN 1 AND 5),
+  q17 INT NOT NULL CHECK (q17 BETWEEN 1 AND 5),
+  q18 INT NOT NULL CHECK (q18 BETWEEN 1 AND 5),
+  q19 INT NOT NULL CHECK (q19 BETWEEN 1 AND 5),
+  q20 INT NOT NULL CHECK (q20 BETWEEN 1 AND 5),
+  q7_comment          TEXT,
+  q13_comment         TEXT,
+  f1  INT NOT NULL CHECK (f1  BETWEEN 1 AND 5),
+  f2  INT NOT NULL CHECK (f2  BETWEEN 1 AND 5),
+  f3  INT NOT NULL CHECK (f3  BETWEEN 1 AND 5),
+  f4  INT NOT NULL CHECK (f4  BETWEEN 1 AND 5),
+  f5  INT NOT NULL CHECK (f5  BETWEEN 1 AND 5),
+  f6  INT NOT NULL CHECK (f6  BETWEEN 1 AND 5),
+  f_comment           TEXT,
+  q21_suggestions     TEXT
+);
