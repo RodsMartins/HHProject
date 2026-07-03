@@ -11,6 +11,7 @@ import {
   SATISFACTION_SITE_NAME,
   SATISFACTION_CONSIGNE,
   SATISFACTION_HONESTY_NOTE,
+  SATISFACTION_COMMENT_NOTE,
   SATISFACTION_PRELIM,
   SATISFACTION_SECTIONS,
   REQUIRED_SCALE_KEYS,
@@ -241,6 +242,12 @@ export function SatisfactionForm({ token }: { token: string }) {
                   🎯
                 </span>
                 {fr(SATISFACTION_HONESTY_NOTE)}
+              </p>
+              <p className="mt-3 text-[15px] leading-relaxed text-slate-800">
+                <span className="mr-1.5" aria-hidden>
+                  💬
+                </span>
+                {fr(SATISFACTION_COMMENT_NOTE)}
               </p>
             </div>
 

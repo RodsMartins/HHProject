@@ -36,8 +36,13 @@ export const SATISFACTION_HONESTY_NOTE =
   "ennuyé·e ou semblé raté, dis-le franchement. Un retour sincère nous aide bien plus " +
   "qu'un retour gentil.";
 
+export const SATISFACTION_COMMENT_NOTE =
+  "Sous chaque question, tu trouveras un espace commentaire : utilise-le si tu as " +
+  "remarqué quelque chose en lien avec cette question et que tu as envie de le partager " +
+  "ou de préciser ta réponse.";
+
 export const SATISFACTION_PRELIM = {
-  prompt: "Est-ce que tu as déjà utilisé une app / un site similaire pour la procrastination ?",
+  prompt: "Est-ce que tu as déjà utilisé une app / un site pour la procrastination ?",
   functionsPrompt: "Quelles fonctions faisaient partie de cette app / ce site ?",
   helpedPrompt: "En quoi est-ce que ça t'avait aidé·e ?",
 };
