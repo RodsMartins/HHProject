@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { participant, response } from "@/lib/schema";
-import { findParticipantByCode } from "@/lib/participant";
+import { requireParticipant } from "@/lib/participant-auth";
+import { readJsonLimited } from "@/lib/request-guard";
 import { eq, and, max, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
@@ -11,9 +12,12 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const body = (await req.json()) as { questionKey?: string; moduleKey?: string; answer?: unknown };
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
+  const parsed = await readJsonLimited<{ questionKey?: string; moduleKey?: string; answer?: unknown }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
   const { questionKey, moduleKey, answer } = body;
   if (!questionKey || typeof questionKey !== "string") {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });

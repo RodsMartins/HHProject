@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { participantArtifact } from "@/lib/schema";
-import { findParticipantByCode } from "@/lib/participant";
+import { requireParticipant } from "@/lib/participant-auth";
+import { readJsonLimited } from "@/lib/request-guard";
 
 export const runtime = "nodejs";
 
@@ -11,10 +12,13 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
 
-  const body = (await req.json()) as { value?: number };
+  const parsed = await readJsonLimited<{ value?: number }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
   const value = Number(body.value);
   if (!Number.isInteger(value) || value < 1 || value > 10) {
     return NextResponse.json({ error: "bad_value" }, { status: 400 });

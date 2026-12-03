@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { CustomExerciseForm } from "@/components/admin/CustomExerciseForm";
 
-export default function NewCustomExercise() {
+export default async function NewCustomExercise() {
+  await requireSession();
   return (
     <div>
       <Link href="/admin/content/custom" className="text-sm text-[var(--primary)] hover:underline">

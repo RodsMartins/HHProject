@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { participantArtifact } from "@/lib/schema";
-import { findParticipantByCode } from "@/lib/participant";
+import { requireParticipant } from "@/lib/participant-auth";
+import { readJsonLimited } from "@/lib/request-guard";
 import { getActiveContracts, getActiveThoughtContracts } from "@/lib/participant-state";
 
 export const runtime = "nodejs";
@@ -13,16 +14,19 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
 
-  const body = (await req.json()) as {
+  const parsed = await readJsonLimited<{
     variant?: string;
     emotions?: string;
     pensee?: string;
     taches?: string;
     valeurs?: string;
-  };
+  }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
   const isThought = body.variant === "pensees";
   const first = (isThought ? body.pensee : body.emotions ?? "")?.trim() ?? "";
   const taches = (body.taches ?? "").trim();

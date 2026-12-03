@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
+import { requireSession } from "@/lib/session";
 import { db } from "@/lib/db";
-import { participant, response, exerciseAttempt, eventLog } from "@/lib/schema";
+import { participant, participantSession, response, exerciseAttempt, eventLog } from "@/lib/schema";
 import { desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { newParticipantCode } from "@/lib/codes";
@@ -12,6 +13,7 @@ import { getParticipantNotifStatus, listNotifLog } from "@/lib/notifications";
 
 async function updateParticipantAction(formData: FormData) {
   "use server";
+  await requireSession();
   const id = String(formData.get("id") ?? "");
   const label = String(formData.get("label") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
@@ -21,6 +23,7 @@ async function updateParticipantAction(formData: FormData) {
 
 async function archiveAction(formData: FormData) {
   "use server";
+  await requireSession();
   const id = String(formData.get("id") ?? "");
   await db.update(participant).set({ archivedAt: sql`now()` }).where(eq(participant.id, id));
   revalidatePath(`/admin/participants/${id}`);
@@ -29,6 +32,7 @@ async function archiveAction(formData: FormData) {
 
 async function restoreAction(formData: FormData) {
   "use server";
+  await requireSession();
   const id = String(formData.get("id") ?? "");
   await db.update(participant).set({ archivedAt: null }).where(eq(participant.id, id));
   revalidatePath(`/admin/participants/${id}`);
@@ -37,24 +41,29 @@ async function restoreAction(formData: FormData) {
 
 async function resetPasswordAction(formData: FormData) {
   "use server";
+  await requireSession();
   const id = String(formData.get("id") ?? "");
   const temp = String(formData.get("temp") ?? "").trim();
-  if (temp.length < 6) throw new Error("Mot de passe temporaire trop court (min 6).");
+  if (temp.length < 8) throw new Error("Mot de passe temporaire trop court (min 8).");
   const hash = await hashPassword(temp);
   await db
     .update(participant)
     .set({ passwordHash: hash, mustChangePassword: true })
     .where(eq(participant.id, id));
+  // Révoque toutes les sessions existantes (sinon une session volée reste valide et peut fixer le nouveau mot de passe).
+  await db.delete(participantSession).where(eq(participantSession.participantId, id));
   revalidatePath(`/admin/participants/${id}`);
 }
 
 async function regenerateCodeAction(formData: FormData) {
   "use server";
+  await requireSession();
   const id = String(formData.get("id") ?? "");
   for (let i = 0; i < 5; i++) {
     const newCode = newParticipantCode();
     try {
       await db.update(participant).set({ code: newCode }).where(eq(participant.id, id));
+      await db.delete(participantSession).where(eq(participantSession.participantId, id));
       revalidatePath(`/admin/participants/${id}`);
       revalidatePath("/admin/participants");
       return;
@@ -67,6 +76,7 @@ async function regenerateCodeAction(formData: FormData) {
 
 async function deleteAction(formData: FormData) {
   "use server";
+  await requireSession();
   const id = String(formData.get("id") ?? "");
   const confirmText = String(formData.get("confirm") ?? "");
   if (confirmText !== "SUPPRIMER") throw new Error("confirmation required");
@@ -79,6 +89,7 @@ export default async function ParticipantDetail({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireSession();
   const { id } = await params;
   const rows = await db.select().from(participant).where(eq(participant.id, id)).limit(1);
   const p = rows[0];
@@ -164,9 +175,9 @@ export default async function ParticipantDetail({
             <label className="block text-xs text-slate-500 mb-1">Mot de passe temporaire (à transmettre)</label>
             <input
               name="temp"
-              minLength={6}
+              minLength={8}
               required
-              placeholder="min. 6 caractères"
+              placeholder="min. 8 caractères"
               className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--primary)]"
             />
           </div>

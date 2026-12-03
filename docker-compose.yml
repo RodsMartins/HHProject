@@ -37,6 +37,7 @@ services:
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
       PUBLIC_URL: ${PUBLIC_URL}
       AUDIO_DIR: /app/audio
+      DOCUMENTS_DIR: /app/documents
       NODE_ENV: production
       TZ: ${TZ:-Europe/Zurich}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
@@ -45,6 +46,7 @@ services:
       CRON_SECRET: ${CRON_SECRET}
     volumes:
       - ./data/audio:/app/audio
+      - ./data/documents:/app/documents
     ports:
       - "127.0.0.1:3001:3000"
     depends_on:

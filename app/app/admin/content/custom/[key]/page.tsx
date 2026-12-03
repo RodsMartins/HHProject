@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { notFound } from "next/navigation";
 import { getCustomExerciseByKey } from "@/lib/custom-exercises";
 import { CustomExerciseForm } from "@/components/admin/CustomExerciseForm";
@@ -8,6 +9,7 @@ export default async function EditCustomExercise({
 }: {
   params: Promise<{ key: string }>;
 }) {
+  await requireSession();
   const { key } = await params;
   if (key === "new") {
     // /custom/new handled by separate route — defensive

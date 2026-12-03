@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { pushSubscription, notificationLog } from "@/lib/schema";
 import { listRemindersForDate } from "@/lib/schedule";
@@ -10,10 +11,18 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Called every minute by the cron container. Sends push for reminders due "now".
+function secretMatches(given: string | null): boolean {
+  const expected = process.env.CRON_SECRET;
+  if (!expected || !given) return false;
+  // Compare des empreintes de longueur fixe : temps constant, même si les longueurs diffèrent.
+  const a = createHash("sha256").update(given).digest();
+  const b = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
 export async function POST(req: Request) {
-  const url = new URL(req.url);
-  const secret = url.searchParams.get("secret") ?? req.headers.get("x-cron-secret");
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+  // Secret accepté uniquement via l'en-tête (jamais en query string : finirait dans les logs).
+  if (!secretMatches(req.headers.get("x-cron-secret"))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

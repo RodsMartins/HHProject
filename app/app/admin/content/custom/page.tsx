@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { loadAllCustomExercises } from "@/lib/custom-exercises";
 
 export default async function CustomExercisesIndex() {
+  await requireSession();
   const rows = await loadAllCustomExercises();
   return (
     <div>

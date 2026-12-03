@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { eventLog, participant } from "@/lib/schema";
 import { desc, eq } from "drizzle-orm";
@@ -25,6 +26,7 @@ const fmt = (d: Date) =>
   d.toLocaleString("fr-CH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default async function ActivitePage() {
+  await requireSession();
   // Dernières vues de page, jointes au participant (non archivé), récentes d'abord.
   const rows = await db
     .select({

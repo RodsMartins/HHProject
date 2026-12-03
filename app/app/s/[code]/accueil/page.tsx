@@ -10,11 +10,9 @@ import { exerciseAttempt } from "@/lib/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { listActiveTasks } from "@/lib/tasks";
 import { ProfileButton } from "@/components/student/ProfileButton";
-import { PushSetup } from "@/components/student/PushSetup";
 import { LogoutButton } from "@/components/student/LogoutButton";
 import { ReminderManager } from "@/components/student/ReminderManager";
 import { listSchedulesForParticipant, describeSchedule } from "@/lib/schedule";
-import { getVapidPublicKey } from "@/lib/push";
 
 const PRIORITY_COLOR: Record<string, string> = {
   P1: "#B45656",
@@ -36,7 +34,6 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
   const thoughtContracts = isJulien ? await getActiveThoughtContracts(p.id) : [];
   const activeTasks = await listActiveTasks(p.id);
   const schedules = await listSchedulesForParticipant(p.id);
-  const vapidKey = getVapidPublicKey();
   const unlock = canChooseSecondProfile(p.profileChosenAt as Date | null);
 
   // Pomodoro est un exercice "à utiliser pour passer à l'action" pour tous,
@@ -110,9 +107,6 @@ export default async function AccueilPage({ params }: { params: Promise<{ code: 
           </Link>
         </div>
       )}
-
-      {/* Push notifications opt-in — shown once a reminder is scheduled */}
-      {schedules.length > 0 && vapidKey && <PushSetup code={code} vapidKey={vapidKey} />}
 
       {/* Desktop : les cartes se répartissent sur 2 colonnes (mobile = 1 colonne, inchangé). */}
       <div className="lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid">

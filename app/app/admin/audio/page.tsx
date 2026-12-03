@@ -1,10 +1,12 @@
 import { db } from "@/lib/db";
+import { requireSession } from "@/lib/session";
 import { audioAsset } from "@/lib/schema";
 import { desc } from "drizzle-orm";
 import { collectAllItems } from "@/content";
 import { AudioManager } from "./AudioManager";
 
 export default async function AudioPage() {
+  await requireSession();
   const assets = await db.select().from(audioAsset).orderBy(desc(audioAsset.createdAt));
   const referencedKeys = new Set(
     collectAllItems()

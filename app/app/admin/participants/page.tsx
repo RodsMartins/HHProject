@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { participant, pushSubscription, notificationLog } from "@/lib/schema";
 import { desc, isNull, isNotNull, sql } from "drizzle-orm";
@@ -8,6 +9,7 @@ import { CopyLink } from "./CopyLink";
 
 async function createParticipantAction(formData: FormData) {
   "use server";
+  await requireSession();
   const label = String(formData.get("label") ?? "").trim() || null;
   for (let i = 0; i < 5; i++) {
     const code = newParticipantCode();
@@ -27,6 +29,7 @@ export default async function ParticipantsPage({
 }: {
   searchParams: Promise<{ archived?: string }>;
 }) {
+  await requireSession();
   const { archived } = await searchParams;
   const showArchived = archived === "1";
   const rows = await db

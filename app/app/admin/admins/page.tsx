@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { requireSession } from "@/lib/session";
 import { adminUser } from "@/lib/schema";
 import { desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -8,6 +9,7 @@ import { hashPassword } from "@/lib/password";
 
 async function addAdmin(formData: FormData) {
   "use server";
+  await requireSession();
   const s = await getSession();
   if (!s) redirect("/admin/login");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -20,6 +22,7 @@ async function addAdmin(formData: FormData) {
 
 async function deleteAdmin(formData: FormData) {
   "use server";
+  await requireSession();
   const s = await getSession();
   if (!s) redirect("/admin/login");
   const id = String(formData.get("id") ?? "");
@@ -29,6 +32,7 @@ async function deleteAdmin(formData: FormData) {
 }
 
 export default async function AdminsPage() {
+  await requireSession();
   const me = await getSession();
   const rows = await db.select().from(adminUser).orderBy(desc(adminUser.createdAt));
   return (

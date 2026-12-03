@@ -1,8 +1,10 @@
 import { db } from "@/lib/db";
+import { requireSession } from "@/lib/session";
 import { participant, exerciseAttempt, response } from "@/lib/schema";
 import { sql } from "drizzle-orm";
 
 export default async function AdminDashboard() {
+  await requireSession();
   const [pCount] = await db.select({ n: sql<number>`count(*)::int` }).from(participant);
   const [aCount] = await db.select({ n: sql<number>`count(*)::int` }).from(exerciseAttempt);
   const [rCount] = await db.select({ n: sql<number>`count(*)::int` }).from(response);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { defaultBaseline, getResolvedContent } from "@/lib/resolve-content";
@@ -9,6 +10,7 @@ import { ItemEditor } from "../ItemEditor";
 
 async function saveBaseline(formData: FormData) {
   "use server";
+  await requireSession();
   const s = await getSession();
   if (!s) redirect("/admin/login");
   const inputs = parseOverrideForm(formData);
@@ -22,6 +24,7 @@ export default async function BaselineEditor({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
+  await requireSession();
   const { saved } = await searchParams;
   const { baseline } = await getResolvedContent();
   return (

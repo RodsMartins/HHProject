@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getResolvedContent, defaultLanding } from "@/lib/resolve-content";
@@ -8,6 +9,7 @@ import { OverrideField } from "@/components/admin/OverrideField";
 
 async function saveLanding(formData: FormData) {
   "use server";
+  await requireSession();
   const s = await getSession();
   if (!s) redirect("/admin/login");
   const inputs = parseOverrideForm(formData);
@@ -21,6 +23,7 @@ export default async function LandingEditor({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
+  await requireSession();
   const { saved } = await searchParams;
   const { landing } = await getResolvedContent();
   return (

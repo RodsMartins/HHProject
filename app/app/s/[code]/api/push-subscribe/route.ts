@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { pushSubscription } from "@/lib/schema";
-import { findParticipantByCode } from "@/lib/participant";
+import { requireParticipant } from "@/lib/participant-auth";
+import { readJsonLimited, isAllowedPushEndpoint, isValidPushKeys } from "@/lib/request-guard";
 import { and, eq, sql } from "drizzle-orm";
 
 export const runtime = "nodejs";
@@ -11,27 +12,31 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const body = (await req.json()) as {
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
+  const parsed = await readJsonLimited<{
     endpoint?: string;
     keys?: { p256dh: string; auth: string };
     userAgent?: string;
-  };
-  if (!body.endpoint || !body.keys?.p256dh || !body.keys?.auth) {
+  }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
+  if (!isAllowedPushEndpoint(body.endpoint) || !isValidPushKeys(body.keys)) {
     return NextResponse.json({ error: "bad_subscription" }, { status: 400 });
   }
+  const userAgent = typeof body.userAgent === "string" ? body.userAgent.slice(0, 500) : null;
   await db
     .insert(pushSubscription)
     .values({
       participantId: p.id,
       endpoint: body.endpoint,
       keys: body.keys,
-      userAgent: body.userAgent ?? null,
+      userAgent,
     })
     .onConflictDoUpdate({
       target: [pushSubscription.participantId, pushSubscription.endpoint],
-      set: { keys: body.keys, failedAt: null, userAgent: body.userAgent ?? null },
+      set: { keys: body.keys, failedAt: null, userAgent },
     });
   return NextResponse.json({ ok: true });
 }
@@ -41,9 +46,12 @@ export async function DELETE(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const body = (await req.json().catch(() => ({}))) as { endpoint?: string };
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
+  const parsed = await readJsonLimited<{ endpoint?: string }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
   if (body.endpoint) {
     await db
       .delete(pushSubscription)

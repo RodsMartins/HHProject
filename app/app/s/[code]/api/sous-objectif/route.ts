@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { participant, participantArtifact } from "@/lib/schema";
 import { and, eq, sql } from "drizzle-orm";
-import { findParticipantByCode } from "@/lib/participant";
+import { requireParticipant } from "@/lib/participant-auth";
+import { readJsonLimited } from "@/lib/request-guard";
 
 export const runtime = "nodejs";
 
@@ -13,17 +14,20 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
 
-  const body = (await req.json().catch(() => ({}))) as {
+  const parsed = await readJsonLimited<{
     action?: string;
     text?: string;
     durationValue?: number;
     durationUnit?: string;
     id?: string;
     score?: number;
-  };
+  }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
 
   switch (body.action) {
     case "add": {

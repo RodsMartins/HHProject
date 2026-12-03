@@ -2,6 +2,7 @@ import webpush from "web-push";
 import { db } from "./db";
 import { adminPushSubscription } from "./schema";
 import { eq, sql } from "drizzle-orm";
+import { isAllowedPushEndpoint } from "./request-guard";
 
 let configured = false;
 
@@ -40,6 +41,8 @@ export async function sendPush(
 ): Promise<{ ok: boolean; gone: boolean; status?: number; error?: string }> {
   const wp = ensureWebPush();
   if (!wp) return { ok: false, gone: false, error: "vapid_not_configured" };
+  // Anti-SSRF : n'envoie jamais vers un endpoint hors services push connus.
+  if (!isAllowedPushEndpoint(sub.endpoint)) return { ok: false, gone: true, error: "endpoint_not_allowed" };
   try {
     const res = await wp.sendNotification(
       { endpoint: sub.endpoint, keys: sub.keys },

@@ -413,7 +413,7 @@ export const SATISFACTION_SECTIONS: SurveySection[] = [
         key: "f6",
         title: "Changement de comportement",
         prompt:
-          "L'utilisation de ce site web augmentera / diminuera les comportements de procrastination.",
+          "L'utilisation de ce site web diminuera les comportements de procrastination.",
         endpoints: ["Pas du tout d'accord", "Tout à fait d'accord"],
       },
       {

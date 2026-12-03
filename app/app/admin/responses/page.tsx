@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { response, participant } from "@/lib/schema";
 import { desc, eq } from "drizzle-orm";
 
 export default async function ResponsesPage() {
+  await requireSession();
   const rows = await db
     .select({
       id: response.id,

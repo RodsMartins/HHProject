@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { defaultExerciseList } from "@/lib/resolve-content";
 
-export default function ContentIndex() {
+export default async function ContentIndex() {
+  await requireSession();
   const links = [
     { href: "/admin/content/landing", title: "Page d'accueil étudiant", desc: "Texte de bienvenue affiché en ouvrant le lien." },
     { href: "/admin/content/baseline", title: "Questionnaire initial", desc: "Sections, intros et questions du baseline." },

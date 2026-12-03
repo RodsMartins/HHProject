@@ -2,7 +2,7 @@ import Link from "next/link";
 import { listAllSchedules, describeSchedule } from "@/lib/schedule";
 import { defaultExercises } from "@/lib/resolve-content";
 import { getVapidPublicKey } from "@/lib/push";
-import { getSession } from "@/lib/session";
+import { getSession, requireSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { adminPushSubscription } from "@/lib/schema";
 import { eq } from "drizzle-orm";
@@ -28,6 +28,7 @@ function deviceLabel(ua: string | null): string {
 }
 
 export default async function RemindersPage() {
+  await requireSession();
   const schedules = await listAllSchedules();
   const vapidKey = getVapidPublicKey();
   const session = await getSession();

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireSession } from "@/lib/session";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { defaultExercises, getResolvedExercise } from "@/lib/resolve-content";
@@ -9,6 +10,7 @@ import { ItemEditor } from "../../ItemEditor";
 
 async function saveExercise(formData: FormData) {
   "use server";
+  await requireSession();
   const s = await getSession();
   if (!s) redirect("/admin/login");
   const exKey = String(formData.get("_exerciseKey") ?? "");
@@ -25,6 +27,7 @@ export default async function ExerciseEditor({
   params: Promise<{ ex: string }>;
   searchParams: Promise<{ saved?: string }>;
 }) {
+  await requireSession();
   const { ex } = await params;
   const { saved } = await searchParams;
   const exercise = await getResolvedExercise(ex);

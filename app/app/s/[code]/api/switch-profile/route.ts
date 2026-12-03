@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { participant, eventLog } from "@/lib/schema";
 import { eq, sql } from "drizzle-orm";
-import { findParticipantByCode } from "@/lib/participant";
+import { requireParticipant } from "@/lib/participant-auth";
+import { readJsonLimited } from "@/lib/request-guard";
 import { getProfile } from "@/content/profiles";
 import { canChooseSecondProfile } from "@/lib/participant-state";
 
@@ -13,10 +14,13 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
 
-  const body = (await req.json()) as { profileKey?: string };
+  const parsed = await readJsonLimited<{ profileKey?: string }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
   const pk = body.profileKey;
   if (!pk || !getProfile(pk)) {
     return NextResponse.json({ error: "bad_profile" }, { status: 400 });

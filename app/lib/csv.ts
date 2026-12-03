@@ -6,6 +6,9 @@ function quote(v: unknown): string {
   if (v instanceof Date) s = v.toISOString();
   else if (typeof v === "object") s = JSON.stringify(v);
   else s = String(v);
+  // Anti-injection de formules (Excel/LibreOffice) : neutralise = + - @ tab CR en tête.
+  // (Les nombres, ex. scores négatifs, restent intacts pour l'analyse.)
+  if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
   if (s.includes(",") || s.includes("\"") || s.includes("\n") || s.includes("\r")) {
     return `"${s.replace(/"/g, '""')}"`;
   }

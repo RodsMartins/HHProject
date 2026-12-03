@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { practiceSchedule } from "@/lib/schema";
-import { findParticipantByCode } from "@/lib/participant";
+import { requireParticipant } from "@/lib/participant-auth";
+import { readJsonLimited } from "@/lib/request-guard";
 import { and, eq } from "drizzle-orm";
 import { notifyAdmins } from "@/lib/push";
 import { describeSchedule } from "@/lib/schedule";
@@ -14,15 +15,18 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const body = (await req.json()) as {
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
+  const parsed = await readJsonLimited<{
     exerciseKey?: string;
     frequency?: string;
     timeOfDay?: string;
     daysOfWeek?: number[];
     startsAt?: string | null;
-  };
+  }>(req, {});
+  if (!parsed.ok) return parsed.res;
+  const body = parsed.body;
   const { exerciseKey, frequency, timeOfDay } = body;
   if (!exerciseKey || !frequency || !timeOfDay) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
@@ -74,8 +78,9 @@ export async function DELETE(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
-  const p = await findParticipantByCode(code);
-  if (!p) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  const auth = await requireParticipant(code);
+  if (!auth.ok) return auth.res;
+  const p = auth.p;
   const url = new URL(req.url);
   const exerciseKey = url.searchParams.get("exerciseKey");
   if (!exerciseKey) return NextResponse.json({ error: "missing_exercise" }, { status: 400 });

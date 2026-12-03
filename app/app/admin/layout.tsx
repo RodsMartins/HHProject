@@ -1,5 +1,6 @@
-import { getSession, destroySession } from "@/lib/session";
+import { getSession, requireSession, destroySession } from "@/lib/session";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { AdminNav } from "./AdminNav";
 
 async function logoutAction() {
@@ -9,6 +10,12 @@ async function logoutAction() {
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  // Blocks unauthenticated page renders (middleware only checks cookie presence). Skip on the
+  // login page — it lives under this layout too, and guarding it would loop redirect→login→…
+  const pathname = (await headers()).get("x-pathname") ?? "";
+  if (!pathname.startsWith("/admin/login")) {
+    await requireSession();
+  }
   const session = await getSession();
   return (
     <div className="min-h-svh">
