@@ -98,6 +98,104 @@ CREATE TABLE IF NOT EXISTS event_log (
 
 CREATE INDEX IF NOT EXISTS event_log_participant_idx ON event_log(participant_id, created_at DESC);
 
+-- Exercises restructure: profile choice, intro/core sections, artifacts, custom exercises (migration 003)
+ALTER TABLE participant ADD COLUMN IF NOT EXISTS profile_chosen_at TIMESTAMPTZ;
+ALTER TABLE exercise_attempt ADD COLUMN IF NOT EXISTS section_key TEXT;
+
+CREATE TABLE IF NOT EXISTS participant_artifact (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  participant_id  UUID NOT NULL REFERENCES participant(id) ON DELETE CASCADE,
+  kind            TEXT NOT NULL,
+  payload         JSONB NOT NULL,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  archived_at     TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS artifact_participant_kind_idx
+  ON participant_artifact (participant_id, kind, created_at DESC) WHERE archived_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS custom_exercise (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  key             TEXT UNIQUE NOT NULL,
+  spec            JSONB NOT NULL,
+  profile_keys    TEXT[] DEFAULT '{}'::text[],
+  featured        BOOLEAN DEFAULT false,
+  ordering        INT DEFAULT 0,
+  enabled         BOOLEAN DEFAULT true,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+-- Participant to-do list (migration 004)
+CREATE TABLE IF NOT EXISTS participant_task (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  participant_id  UUID NOT NULL REFERENCES participant(id) ON DELETE CASCADE,
+  text            TEXT NOT NULL,
+  priority        TEXT NOT NULL DEFAULT 'P2' CHECK (priority IN ('P1', 'P2', 'P3')),
+  due_date        DATE,
+  done_at         TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS task_participant_active_idx
+  ON participant_task (participant_id, priority, created_at DESC)
+  WHERE done_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS task_participant_all_idx
+  ON participant_task (participant_id, created_at DESC);
+
+-- Recurring practice reminders (migration 005)
+CREATE TABLE IF NOT EXISTS practice_schedule (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  participant_id  UUID NOT NULL REFERENCES participant(id) ON DELETE CASCADE,
+  exercise_key    TEXT NOT NULL,
+  frequency       TEXT NOT NULL CHECK (frequency IN ('daily', 'every_2_days', 'twice_weekly', 'custom')),
+  time_of_day     TEXT NOT NULL,   -- 'HH:MM'
+  days_of_week    INT[] DEFAULT '{}'::int[],  -- 0=Sunday..6=Saturday (twice_weekly/custom)
+  starts_at       DATE,
+  notes           TEXT,
+  paused_at       TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS schedule_participant_idx
+  ON practice_schedule (participant_id, exercise_key);
+
+CREATE INDEX IF NOT EXISTS schedule_active_idx
+  ON practice_schedule (time_of_day) WHERE paused_at IS NULL;
+
+-- Web push devices + reminder log (migration 006)
+CREATE TABLE IF NOT EXISTS push_subscription (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  participant_id  UUID NOT NULL REFERENCES participant(id) ON DELETE CASCADE,
+  endpoint        TEXT NOT NULL,
+  keys            JSONB NOT NULL,
+  user_agent      TEXT,
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  last_ok_at      TIMESTAMPTZ,
+  failed_at       TIMESTAMPTZ,
+  UNIQUE (participant_id, endpoint)
+);
+
+CREATE INDEX IF NOT EXISTS push_sub_participant_idx ON push_subscription (participant_id);
+
+CREATE TABLE IF NOT EXISTS notification_log (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  participant_id  UUID NOT NULL REFERENCES participant(id) ON DELETE CASCADE,
+  schedule_id     UUID REFERENCES practice_schedule(id) ON DELETE SET NULL,
+  exercise_key    TEXT,
+  for_date        DATE NOT NULL,
+  sent_at         TIMESTAMPTZ DEFAULT now(),
+  delivered       BOOLEAN DEFAULT false,
+  clicked_at      TIMESTAMPTZ,
+  status          TEXT DEFAULT 'sent',
+  UNIQUE (schedule_id, for_date)
+);
+
+CREATE INDEX IF NOT EXISTS notif_participant_idx ON notification_log (participant_id, sent_at DESC);
+
 -- Participant accounts + sessions + sub-objectives + admin push (migration 007)
 ALTER TABLE participant ADD COLUMN IF NOT EXISTS password_hash TEXT;
 ALTER TABLE participant ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false;

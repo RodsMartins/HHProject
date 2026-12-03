@@ -5,3 +5,13 @@ node_modules/
 *.log
 .DS_Store
 .env.*
+!.env.example
+
+# Build artifacts
+*.tsbuildinfo
+
+# Infrastructure (server-specific, kept local only)
+nginx/
+
+# Personal / scratch files
+whatsapp.jpeg
